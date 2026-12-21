@@ -1,0 +1,3499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>이집트 기자 대피라미드 & 내부 비밀공간 탐험 — HDR GI 3D 통합본</title>
+  <style>
+    :root {
+      --bg-glass: rgba(15, 12, 9, 0.78);
+      --border-gold: rgba(232, 189, 118, 0.34);
+      --accent-gold: #e8bd76;
+      --accent-cyan: #5eead4;
+      --text-main: #f6efe4;
+      --text-dim: #bba98f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #120e0a;
+      color: var(--text-main);
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #2c2013 0%, #100c08 75%);
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-emblem {
+      width: 70px;
+      height: 70px;
+      margin-bottom: 16px;
+    }
+
+    .loader-emblem svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 18px rgba(232, 189, 118, 0.52));
+      animation: pulseGlow 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.88; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .loader-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-gold);
+      margin-bottom: 8px;
+    }
+
+    .loader-sub {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 18px;
+    }
+
+    .loader-bar-wrap {
+      width: min(290px, 78vw);
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .loader-bar {
+      width: 10%;
+      height: 100%;
+      background: linear-gradient(90deg, #c68635, #f5d292);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Diagnostic Banner & Discovery Toast */
+    #error-banner {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2000;
+      display: none;
+      max-width: min(560px, 92vw);
+      background: rgba(120, 22, 18, 0.94);
+      border: 1px solid rgba(255, 160, 140, 0.55);
+      color: #fff3f0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #discovery-toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(38, 27, 13, 0.94), rgba(18, 13, 8, 0.96));
+      border: 1px solid rgba(245, 200, 118, 0.72);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(232, 189, 118, 0.25);
+      border-radius: 12px;
+      padding: 12px 20px;
+      text-align: center;
+      max-width: min(440px, 90vw);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #discovery-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #discovery-toast .toast-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fcd34d;
+      margin-bottom: 3px;
+    }
+
+    #discovery-toast .toast-desc {
+      font-size: 12px;
+      color: #eee2ce;
+      line-height: 1.4;
+    }
+
+    /* Top Title Badge */
+    #title-badge {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-gold);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 10px 15px;
+      max-width: calc(100vw - 125px);
+    }
+
+    #title-badge h1 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 2px;
+    }
+
+    #title-badge p {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(232, 189, 118, 0.14);
+      border: 1px solid rgba(232, 189, 118, 0.3);
+      color: #f3d6a2;
+    }
+
+    .pill.secret {
+      background: rgba(94, 234, 212, 0.14);
+      border-color: rgba(94, 234, 212, 0.4);
+      color: #99f6e4;
+    }
+
+    /* Mode Bar (Top Center) */
+    #mode-bar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      display: flex;
+      gap: 6px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-gold);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+      background: rgba(232, 189, 118, 0.12);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(232, 189, 118, 0.32), rgba(180, 120, 42, 0.32));
+      border-color: var(--accent-gold);
+      color: #fff7e8;
+      box-shadow: 0 0 12px rgba(232, 189, 118, 0.24);
+    }
+
+    /* HUD Toggle Button */
+    #hud-toggle-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-gold);
+      color: var(--accent-gold);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #hud-toggle-btn:hover {
+      background: rgba(42, 31, 18, 0.92);
+      border-color: var(--accent-gold);
+    }
+
+    /* Right Control Panel */
+    #control-panel {
+      position: fixed;
+      top: 60px;
+      right: 14px;
+      z-index: 25;
+      width: 292px;
+      max-height: calc(100vh - 122px);
+      overflow-y: auto;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-gold);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 13px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+      transition: transform 0.26s ease, opacity 0.26s ease;
+    }
+
+    #control-panel.collapsed {
+      transform: translateX(330px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #control-panel::-webkit-scrollbar { width: 5px; }
+    #control-panel::-webkit-scrollbar-thumb { background: rgba(232, 189, 118, 0.3); border-radius: 99px; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent-gold);
+      margin: 12px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(232, 189, 118, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title:first-child { margin-top: 0; }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn-grid.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 7px 7px;
+      font-size: 11.2px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(232, 189, 118, 0.18);
+      border-color: rgba(232, 189, 118, 0.5);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(232, 189, 118, 0.28);
+      border-color: var(--accent-gold);
+      color: #fff6e5;
+      font-weight: 700;
+    }
+
+    .ctrl-btn.secret-btn {
+      border-color: rgba(94, 234, 212, 0.35);
+      background: rgba(94, 234, 212, 0.09);
+      color: #ccfbf1;
+    }
+
+    .ctrl-btn.secret-btn.opened {
+      border-color: rgba(250, 204, 21, 0.65);
+      background: rgba(234, 179, 8, 0.22);
+      color: #fef08a;
+    }
+
+    .slider-row { margin-bottom: 9px; }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.2px;
+      margin-bottom: 4px;
+    }
+
+    .slider-val {
+      color: var(--accent-gold);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      border: 2px solid #22180e;
+      box-shadow: 0 0 8px rgba(232, 189, 118, 0.7);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.8px;
+      padding: 4.5px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 19px;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      transition: 0.2s;
+    }
+
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      left: 3px;
+      bottom: 3px;
+      background: #f5ebd9;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .switch-slider { background: #c98e3b; }
+    .switch input:checked + .switch-slider::before { transform: translateX(17px); }
+
+    /* Interior Location Banner & Interaction Prompt */
+    #room-banner {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: none;
+      background: rgba(16, 12, 8, 0.84);
+      border: 1px solid rgba(232, 189, 118, 0.42);
+      border-radius: 10px;
+      padding: 7px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-gold);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #interact-prompt {
+      position: fixed;
+      bottom: 106px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 28;
+      display: none;
+      background: linear-gradient(135deg, rgba(17, 58, 54, 0.92), rgba(24, 34, 30, 0.94));
+      border: 1px solid #5eead4;
+      color: #e6fffa;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(94, 234, 212, 0.32);
+      animation: promptPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes promptPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.04); }
+    }
+
+    /* Mobile Virtual Joystick (only shown in Interior mode) */
+    #joystick-zone {
+      position: fixed;
+      left: 20px;
+      bottom: 62px;
+      z-index: 26;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(20, 16, 12, 0.55);
+      border: 1.5px solid rgba(232, 189, 118, 0.42);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f5d292, #a86c25);
+      border: 2px solid rgba(255, 245, 224, 0.75);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    /* Bottom Stats Bar */
+    #bottom-bar {
+      position: fixed;
+      left: 14px;
+      bottom: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-gold);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 11px;
+      color: var(--text-dim);
+      max-width: calc(100vw - 28px);
+      flex-wrap: wrap;
+    }
+
+    #fps-badge {
+      color: #a7f3d0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3D Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .monument-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(18, 14, 10, 0.8);
+      border: 1px solid rgba(232, 189, 118, 0.5);
+      border-radius: 8px;
+      padding: 5px 9px;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .monument-label.interior-lbl {
+      border-color: rgba(94, 234, 212, 0.65);
+      background: rgba(10, 22, 22, 0.84);
+    }
+
+    .monument-label.secret-lbl {
+      border-color: rgba(250, 204, 21, 0.78);
+      background: rgba(34, 24, 8, 0.88);
+    }
+
+    .monument-label:hover {
+      background: rgba(48, 34, 16, 0.94);
+      border-color: var(--accent-gold);
+    }
+
+    .monument-label .lbl-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .monument-label.interior-lbl .lbl-name { color: #99f6e4; }
+    .monument-label.secret-lbl .lbl-name { color: #fde047; }
+
+    .monument-label .lbl-meta {
+      font-size: 10px;
+      color: #dfd2be;
+      margin-top: 1px;
+    }
+
+    .monument-label::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      width: 1px;
+      height: 14px;
+      background: linear-gradient(to bottom, rgba(232, 189, 118, 0.8), transparent);
+    }
+
+    @media (max-width: 960px) {
+      #mode-bar {
+        top: auto;
+        bottom: 56px;
+      }
+      #room-banner {
+        bottom: 106px;
+      }
+      #interact-prompt {
+        bottom: 152px;
+      }
+      #joystick-zone {
+        bottom: 106px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #title-badge p { display: none; }
+      #title-badge h1 { font-size: 13px; }
+      #control-panel {
+        width: calc(100vw - 28px);
+        max-height: 54vh;
+        top: 56px;
+        right: 14px;
+      }
+      .mode-btn {
+        font-size: 11px;
+        padding: 6px 9px;
+      }
+    }
+  </style>
+
+  <!-- Verified Stable Three.js r170 ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+  <div id="error-banner"></div>
+
+  <div id="discovery-toast">
+    <div class="toast-title" id="toast-title">비밀의 문 개방!</div>
+    <div class="toast-desc" id="toast-desc">숨겨진 석실로 향하는 통로가 열렸습니다.</div>
+  </div>
+
+  <div id="loading-screen">
+    <div class="loader-emblem">
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="50,10 92,84 8,84" stroke="#e8bd76" stroke-width="3" fill="rgba(232,189,118,0.14)"/>
+        <line x1="50" y1="10" x2="62" y2="84" stroke="#e8bd76" stroke-width="2" opacity="0.7"/>
+        <circle cx="50" cy="48" r="8" stroke="#5eead4" stroke-width="2" fill="rgba(94,234,212,0.18)"/>
+      </svg>
+    </div>
+    <div class="loader-title">GIZA PLATEAU · 피라미드 내부 &amp; 비밀공간 3D</div>
+    <div class="loader-sub" id="loader-status">외부 기자 고원 및 쿠푸 피라미드 내부 석실·비밀의 문 생성 중...</div>
+    <div class="loader-bar-wrap">
+      <div class="loader-bar" id="loader-bar"></div>
+    </div>
+  </div>
+
+  <div id="title-badge">
+    <h1>이집트 기자 대피라미드 &amp; 내부 비밀공간</h1>
+    <p>HDR 글로벌 일루미네이션 · 외부 전경 · 단면 투시 · 1인칭 내부 탐험 통합본</p>
+    <div class="tech-pills">
+      <span class="pill" id="hdr-mode-pill">HDR HalfFloat</span>
+      <span class="pill">PMREM IBL + SSGI</span>
+      <span class="pill secret" id="secret-count-pill">비밀공간 발견: 0 / 2</span>
+    </div>
+  </div>
+
+  <div id="mode-bar">
+    <button class="mode-btn active" data-mode="exterior">외부 전경</button>
+    <button class="mode-btn" data-mode="cutaway">단면 투시</button>
+    <button class="mode-btn" data-mode="interior">내부 1인칭 탐험</button>
+  </div>
+
+  <button id="hud-toggle-btn" type="button">설정 패널 닫기</button>
+
+  <aside id="control-panel">
+    <div class="section-title">
+      <span>피라미드 내부 바로가기</span>
+      <span style="font-size:10px;color:#99f6e4;">1인칭 이동</span>
+    </div>
+    <div class="btn-grid">
+      <button class="ctrl-btn" data-room="entrance">북쪽 셰브론 입구</button>
+      <button class="ctrl-btn" data-room="gallery">대회랑 (아치)</button>
+      <button class="ctrl-btn" data-room="king">왕의 방 (석관)</button>
+      <button class="ctrl-btn" data-room="queen">여왕의 방</button>
+      <button class="ctrl-btn" data-room="sub">지하방 (암반)</button>
+      <button class="ctrl-btn secret-btn" data-room="sanctuary" id="btn-warp-sanctuary">🔒 비밀 성소</button>
+      <button class="ctrl-btn secret-btn" data-room="bigvoid" id="btn-warp-bigvoid" style="grid-column:span 2;">🔒 대공간(Big Void) 황금 보물실</button>
+    </div>
+
+    <div class="section-title">비밀의 문 기믹 제어</div>
+    <div class="btn-grid">
+      <button class="ctrl-btn secret-btn" id="btn-door1">여왕의 방 비밀문 열기</button>
+      <button class="ctrl-btn secret-btn" id="btn-door2">왕의 방 석판 스위치</button>
+    </div>
+
+    <div class="section-title">외부 카메라 구도 프리셋</div>
+    <div class="btn-grid">
+      <button class="ctrl-btn active" data-cam="panorama">기자 파노라마</button>
+      <button class="ctrl-btn" data-cam="sphinx">스핑크스 &amp; 카프레</button>
+      <button class="ctrl-btn" data-cam="khufu">쿠푸 북쪽 입구</button>
+      <button class="ctrl-btn" data-cam="caravan">사구 &amp; 낙타 대상</button>
+      <button class="ctrl-btn" data-cam="aerial">네크로폴리스 상공</button>
+      <button class="ctrl-btn" data-cam="menkaure">멘카우레 화강암</button>
+    </div>
+
+    <div class="section-title">시간대 프리셋</div>
+    <div class="btn-grid three">
+      <button class="ctrl-btn" data-time="dawn">여명</button>
+      <button class="ctrl-btn" data-time="noon">정오</button>
+      <button class="ctrl-btn active" data-time="golden">골든아워</button>
+      <button class="ctrl-btn" data-time="sunset">석양</button>
+      <button class="ctrl-btn" data-time="twilight">황혼</button>
+      <button class="ctrl-btn" data-time="morning">아침</button>
+    </div>
+
+    <div class="section-title">HDR &amp; 글로벌 일루미네이션</div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>태양 고도 (Elevation)</span>
+        <span class="slider-val" id="val-elev">15.5°</span>
+      </div>
+      <input type="range" id="sl-elev" min="1.5" max="78" step="0.5" value="15.5" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>태양 방위각 (Azimuth)</span>
+        <span class="slider-val" id="val-azim">112°</span>
+      </div>
+      <input type="range" id="sl-azim" min="0" max="360" step="1" value="112" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>GI 간접광 &amp; 모래 바운스</span>
+        <span class="slider-val" id="val-gi">1.25</span>
+      </div>
+      <input type="range" id="sl-gi" min="0.0" max="2.2" step="0.05" value="1.25" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>HDR 노출 (Exposure)</span>
+        <span class="slider-val" id="val-exp">1.08</span>
+      </div>
+      <input type="range" id="sl-exp" min="0.55" max="1.8" step="0.02" value="1.08" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>사하라 대기 산란 / 모래안개</span>
+        <span class="slider-val" id="val-haze">0.45</span>
+      </div>
+      <input type="range" id="sl-haze" min="0.0" max="1.0" step="0.02" value="0.45" />
+    </div>
+
+    <div class="section-title">탐험 &amp; 렌더링 옵션</div>
+    <div class="toggle-row">
+      <span>탐험가 랜턴 (F키, 내부용)</span>
+      <label class="switch">
+        <input type="checkbox" id="tg-lantern" checked />
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span>석문 효과음 (Web Audio)</span>
+      <label class="switch">
+        <input type="checkbox" id="tg-audio" checked />
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span>HDR SSGI &amp; 블룸 후처리</span>
+      <label class="switch">
+        <input type="checkbox" id="tg-post" checked />
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span>3D 건축 &amp; 석실 라벨</span>
+      <label class="switch">
+        <input type="checkbox" id="tg-labels" checked />
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span>자동 시네마틱 공전 (외부)</span>
+      <label class="switch">
+        <input type="checkbox" id="tg-orbit" />
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+  </aside>
+
+  <div id="room-banner">현재 위치: 북쪽 셰브론 입구</div>
+  <button id="interact-prompt" type="button">[E / 클릭] 비밀의 문 열기</button>
+
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <div id="bottom-bar">
+    <span id="fps-badge">60 FPS</span>
+    <span>|</span>
+    <span id="help-text">드래그: 회전 · 휠/핀치: 줌 · 라벨 클릭: 이동 · 상단 버튼으로 [단면 투시 / 내부 탐험] 전환</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { Sky } from 'three/addons/objects/Sky.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    const errorBanner = document.getElementById('error-banner');
+    function showError(msg) {
+      errorBanner.style.display = 'block';
+      errorBanner.innerHTML = '<strong>렌더링 알림:</strong> ' + msg;
+    }
+    window.addEventListener('error', (e) => showError(e.message || '스크립트 오류'));
+    window.addEventListener('unhandledrejection', (e) => showError(String(e.reason || '모듈 로드 오류')));
+
+    const loaderBar = document.getElementById('loader-bar');
+    const loaderStatus = document.getElementById('loader-status');
+    const loadingScreen = document.getElementById('loading-screen');
+    function setProgress(pct, text) {
+      loaderBar.style.width = pct + '%';
+      if (text) loaderStatus.textContent = text;
+    }
+
+    // Toast notification
+    const toastEl = document.getElementById('discovery-toast');
+    const toastTitle = document.getElementById('toast-title');
+    const toastDesc = document.getElementById('toast-desc');
+    let toastTimer = null;
+    function showToast(title, desc) {
+      toastTitle.textContent = title;
+      toastDesc.textContent = desc;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4600);
+    }
+
+    // Procedural Web Audio Sound Effects (Stone Sliding Rumble + Ancient Chime)
+    let audioCtx = null;
+    let soundEnabled = true;
+    function playStoneDoorSound(isSecretTreasure = false) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        if (!audioCtx) audioCtx = new AudioCtor();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        // Filtered brown/pink rumble for heavy limestone sliding
+        const dur = 2.4;
+        const bufSize = Math.floor(audioCtx.sampleRate * dur);
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.03 * white) / 1.03;
+          data[i] = last * 3.4;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(145, now);
+        filter.frequency.exponentialRampToValueAtTime(52, now + dur);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.32, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+
+        // Mystical ancient Egyptian harmonic chord
+        const freqs = isSecretTreasure ? [293.66, 369.99, 440.0, 587.33] : [220.0, 277.18, 329.63];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const og = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + 0.35 + idx * 0.14);
+          og.gain.setValueAtTime(0.001, now + 0.35 + idx * 0.14);
+          og.gain.linearRampToValueAtTime(0.07, now + 0.65 + idx * 0.14);
+          og.gain.exponentialRampToValueAtTime(0.0008, now + 2.6 + idx * 0.14);
+          osc.connect(og);
+          og.connect(audioCtx.destination);
+          osc.start(now + 0.35 + idx * 0.14);
+          osc.stop(now + 2.8 + idx * 0.14);
+        });
+      } catch (e) {
+        // Ignore audio autoplay restriction errors gracefully
+      }
+    }
+
+    // Deterministic RNG & Noise
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function hash2D(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function smoothNoise(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2D(ix, iy);
+      const b = hash2D(ix + 1, iy);
+      const c = hash2D(ix, iy + 1);
+      const d = hash2D(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm(x, y, octaves = 4) {
+      let val = 0, amp = 0.5, freq = 1.0;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * smoothNoise(x * freq, y * freq);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    // Procedural PBR Textures
+    function createLimestoneTextures(options = {}) {
+      const {
+        size = 512,
+        rows = 12,
+        cols = 6,
+        baseHue = [208, 174, 126],
+        variation = 24,
+        mortarDark = 0.58,
+        graniteMode = false,
+        smoothCasing = false
+      } = options;
+
+      const rand = mulberry32(graniteMode ? 9123 : (smoothCasing ? 7711 : 4021));
+      const cA = document.createElement('canvas');
+      const cB = document.createElement('canvas');
+      const cR = document.createElement('canvas');
+      cA.width = cB.width = cR.width = size;
+      cA.height = cB.height = cR.height = size;
+      const ctxA = cA.getContext('2d');
+      const ctxB = cB.getContext('2d');
+      const ctxR = cR.getContext('2d');
+
+      ctxA.fillStyle = `rgb(${baseHue[0]},${baseHue[1]},${baseHue[2]})`;
+      ctxA.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, size, size);
+      ctxR.fillStyle = smoothCasing ? '#b8b8b8' : '#dcdcdc';
+      ctxR.fillRect(0, 0, size, size);
+
+      const rowH = size / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rowH;
+        const blockCols = cols + (r % 2 === 0 ? 0 : 1);
+        const colW = size / blockCols;
+        const offset = (r % 2) * (colW * 0.45);
+        for (let c = -1; c <= blockCols; c++) {
+          const x = c * colW + offset;
+          const tone = (rand() - 0.5) * 2 * variation;
+          const warmShift = (rand() - 0.5) * 14;
+          const R = Math.min(255, Math.max(20, Math.round(baseHue[0] + tone + warmShift)));
+          const G = Math.min(255, Math.max(20, Math.round(baseHue[1] + tone + warmShift * 0.6)));
+          const B = Math.min(255, Math.max(20, Math.round(baseHue[2] + tone * 0.85)));
+
+          ctxA.fillStyle = `rgb(${R},${G},${B})`;
+          ctxA.fillRect(x + 1, y + 1, colW - 2, rowH - 2);
+
+          const grad = ctxA.createLinearGradient(x, y, x, y + rowH);
+          grad.addColorStop(0, smoothCasing ? 'rgba(255,250,238,0.12)' : 'rgba(255,244,220,0.22)');
+          grad.addColorStop(0.55, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, smoothCasing ? 'rgba(40,28,15,0.12)' : 'rgba(38,24,10,0.34)');
+          ctxA.fillStyle = grad;
+          ctxA.fillRect(x + 1, y + 1, colW - 2, rowH - 2);
+
+          const bVal = smoothCasing ? Math.round(145 + (rand() - 0.5) * 26) : Math.round(145 + (rand() - 0.5) * 76);
+          ctxB.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+          ctxB.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+
+          const rVal = smoothCasing ? Math.round(168 + (rand() - 0.5) * 32) : Math.round(212 + (rand() - 0.5) * 34);
+          ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+          ctxR.fillRect(x + 1, y + 1, colW - 2, rowH - 2);
+
+          const mortarW = smoothCasing ? 1.2 : 2.5;
+          ctxA.strokeStyle = `rgba(${Math.round(baseHue[0] * mortarDark)},${Math.round(baseHue[1] * mortarDark)},${Math.round(baseHue[2] * mortarDark)},${smoothCasing ? 0.35 : 0.78})`;
+          ctxA.lineWidth = mortarW;
+          ctxA.strokeRect(x, y, colW, rowH);
+
+          ctxB.strokeStyle = smoothCasing ? '#525252' : '#242424';
+          ctxB.lineWidth = mortarW + 0.8;
+          ctxB.strokeRect(x, y, colW, rowH);
+        }
+      }
+
+      const speckCount = graniteMode ? 10500 : 6200;
+      for (let i = 0; i < speckCount; i++) {
+        const px = rand() * size, py = rand() * size;
+        const pw = 1 + rand() * (graniteMode ? 2.4 : 4.0);
+        const ph = 1 + rand() * 2.1;
+        const dark = rand() > 0.45;
+        ctxA.fillStyle = dark ? `rgba(48,34,20,${0.06 + rand() * 0.14})` : `rgba(255,240,210,${0.05 + rand() * 0.12})`;
+        ctxA.fillRect(px, py, pw, ph);
+        const bv = dark ? 65 : 200;
+        ctxB.fillStyle = `rgba(${bv},${bv},${bv},0.2)`;
+        ctxB.fillRect(px, py, pw, ph);
+      }
+
+      const map = new THREE.CanvasTexture(cA);
+      const bumpMap = new THREE.CanvasTexture(cB);
+      const roughnessMap = new THREE.CanvasTexture(cR);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, bumpMap, roughnessMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 8;
+      });
+      return { map, bumpMap, roughnessMap };
+    }
+
+    function createHieroglyphPanelTexture(glowMode = false, cyanGlow = false) {
+      const size = 512;
+      const cA = document.createElement('canvas');
+      const cE = document.createElement('canvas');
+      cA.width = cE.width = size;
+      cA.height = cE.height = size;
+      const ctx = cA.getContext('2d');
+      const ctxE = cE.getContext('2d');
+
+      ctx.fillStyle = glowMode ? '#6d4b34' : '#b78e5b';
+      ctx.fillRect(0, 0, size, size);
+      ctxE.fillStyle = '#000000';
+      ctxE.fillRect(0, 0, size, size);
+
+      // Decorative cartouche border
+      const strokeCol = glowMode ? '#f2c977' : '#5e4122';
+      const glowCol = cyanGlow ? '#5eead4' : '#f5b942';
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(22, 22, size - 44, size - 44);
+      if (glowMode) {
+        ctxE.strokeStyle = glowCol;
+        ctxE.lineWidth = 6;
+        ctxE.strokeRect(22, 22, size - 44, size - 44);
+      }
+
+      // Winged Sun / Eye of Horus centerpiece
+      function drawEyeAndAnkh(targetCtx, color, lw) {
+        targetCtx.strokeStyle = color;
+        targetCtx.fillStyle = color;
+        targetCtx.lineWidth = lw;
+        // Eye of Horus upper brow
+        targetCtx.beginPath();
+        targetCtx.moveTo(110, 145);
+        targetCtx.quadraticCurveTo(256, 75, 402, 145);
+        targetCtx.stroke();
+        // Eye outline
+        targetCtx.beginPath();
+        targetCtx.moveTo(135, 195);
+        targetCtx.quadraticCurveTo(256, 130, 377, 195);
+        targetCtx.quadraticCurveTo(256, 255, 135, 195);
+        targetCtx.stroke();
+        // Iris
+        targetCtx.beginPath();
+        targetCtx.arc(256, 195, 28, 0, Math.PI * 2);
+        targetCtx.fill();
+        // Spiral tear mark
+        targetCtx.beginPath();
+        targetCtx.moveTo(256, 232);
+        targetCtx.lineTo(256, 280);
+        targetCtx.moveTo(256, 232);
+        targetCtx.quadraticCurveTo(215, 275, 185, 260);
+        targetCtx.stroke();
+
+        // Ankh symbol below
+        targetCtx.beginPath();
+        targetCtx.ellipse(256, 336, 24, 32, 0, 0, Math.PI * 2);
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.moveTo(256, 368);
+        targetCtx.lineTo(256, 452);
+        targetCtx.moveTo(212, 392);
+        targetCtx.lineTo(300, 392);
+        targetCtx.stroke();
+
+        // Side hieroglyph columns
+        for (let y = 76; y < 440; y += 34) {
+          targetCtx.fillRect(52, y, 22, 8);
+          targetCtx.fillRect(56, y + 12, 14, 12);
+          targetCtx.fillRect(438, y, 22, 8);
+          targetCtx.fillRect(442, y + 12, 14, 12);
+        }
+      }
+
+      drawEyeAndAnkh(ctx, strokeCol, 8);
+      if (glowMode) drawEyeAndAnkh(ctxE, glowCol, 6);
+
+      const map = new THREE.CanvasTexture(cA);
+      const emissiveMap = new THREE.CanvasTexture(cE);
+      map.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      return { map, emissiveMap };
+    }
+
+    function createDesertSandTextures(size = 512) {
+      const cA = document.createElement('canvas');
+      const cB = document.createElement('canvas');
+      cA.width = cB.width = size;
+      cA.height = cB.height = size;
+      const ctxA = cA.getContext('2d');
+      const ctxB = cB.getContext('2d');
+      const imgA = ctxA.createImageData(size, size);
+      const imgB = ctxB.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size, v = y / size;
+          const warp = Math.sin(u * Math.PI * 4 + v * Math.PI * 2) * 0.35 +
+                       Math.cos(u * Math.PI * 6 - v * Math.PI * 4) * 0.22;
+          const ripple = Math.sin((v * 26.0 + u * 6.0 + warp * 2.4) * Math.PI * 2) * 0.5 + 0.5;
+          const sharpCrest = Math.pow(ripple, 1.35);
+          const grain = hash2D(x * 0.73, y * 0.73);
+          const fine = (grain - 0.5) * 16;
+
+          const idx = (y * size + x) * 4;
+          imgA.data[idx] = Math.min(255, Math.max(0, 214 + (sharpCrest - 0.5) * 26 + fine));
+          imgA.data[idx + 1] = Math.min(255, Math.max(0, 174 + (sharpCrest - 0.5) * 23 + fine * 0.85));
+          imgA.data[idx + 2] = Math.min(255, Math.max(0, 121 + (sharpCrest - 0.5) * 18 + fine * 0.7));
+          imgA.data[idx + 3] = 255;
+
+          const h = Math.min(255, Math.max(0, sharpCrest * 190 + grain * 42));
+          imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = h;
+          imgB.data[idx + 3] = 255;
+        }
+      }
+      ctxA.putImageData(imgA, 0, 0);
+      ctxB.putImageData(imgB, 0, 0);
+
+      const map = new THREE.CanvasTexture(cA);
+      const bumpMap = new THREE.CanvasTexture(cB);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, bumpMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(58, 58);
+        t.anisotropy = 8;
+      });
+      return { map, bumpMap };
+    }
+
+    function createNemesTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c89e68';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 16) {
+        ctx.fillStyle = 'rgba(136, 98, 54, 0.55)';
+        ctx.fillRect(0, y, 256, 6);
+        ctx.fillStyle = 'rgba(242, 214, 168, 0.28)';
+        ctx.fillRect(0, y + 6, 256, 3);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createDreamSteleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 384;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8b5740';
+      ctx.fillRect(0, 0, 256, 384);
+      ctx.strokeStyle = 'rgba(230, 185, 138, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(128, 62, 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(52, 28, 18, 0.55)';
+      for (let y = 110; y < 350; y += 16) {
+        ctx.fillRect(24, y, 208, 2);
+        for (let x = 28; x < 224; x += 14) {
+          if ((x + y) % 3 !== 0) ctx.fillRect(x, y + 5, 7, 7);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Real Giza Plateau Terrain Function
+    function getTerrainHeight(x, z) {
+      const dune1 = Math.sin(x * 0.0052 + z * 0.0031) * 8.5;
+      const dune2 = Math.cos(x * 0.009 - z * 0.0065) * 4.2;
+      const ridge = (fbm(x * 0.0035 + 14.2, z * 0.0035 - 7.8, 4) - 0.5) * 26.0;
+      const micro = (fbm(x * 0.028, z * 0.028, 2) - 0.5) * 1.6;
+      let h = dune1 + dune2 + ridge + micro;
+
+      const dKhufu = Math.hypot(x - 0, z - (-145));
+      h = THREE.MathUtils.lerp(4.0, h, THREE.MathUtils.smoothstep(dKhufu, 125, 250));
+
+      const dKhafre = Math.hypot(x - (-175), z - 110);
+      h = THREE.MathUtils.lerp(13.5, h, THREE.MathUtils.smoothstep(dKhafre, 120, 235));
+
+      const dMenk = Math.hypot(x - (-345), z - 340);
+      h = THREE.MathUtils.lerp(11.0, h, THREE.MathUtils.smoothstep(dMenk, 70, 170));
+
+      const dEast = Math.hypot(x - 165, z - 145);
+      h = THREE.MathUtils.lerp(-4.0, h, THREE.MathUtils.smoothstep(dEast, 65, 220));
+
+      const sx = x - 145, sz = z - 145;
+      if (Math.abs(sx) < 58 && Math.abs(sz) < 34) {
+        const edgeX = THREE.MathUtils.smoothstep(Math.abs(sx), 42, 58);
+        const edgeZ = THREE.MathUtils.smoothstep(Math.abs(sz), 22, 34);
+        const eastOpen = sx > 32 ? THREE.MathUtils.smoothstep(sx, 32, 56) : 0;
+        h = THREE.MathUtils.lerp(-9.5, h, Math.min(1, Math.max(edgeX, edgeZ) + eastOpen * 0.45));
+      }
+
+      const radial = Math.hypot(x, z);
+      const outerBoost = THREE.MathUtils.smoothstep(radial, 460, 1050);
+      h += outerBoost * (Math.sin(x * 0.008 - z * 0.005) * 18.0 + 14.0);
+      return h;
+    }
+
+    // Stepped Pyramid Geometry Builder
+    function createSteppedPyramidGeometry({
+      baseBottom = 230, baseTop = 4, yStart = 0, yEnd = 139,
+      steps = 64, uvTile = 26, jitter = 0.22, capTop = true, seed = 101
+    }) {
+      const rand = mulberry32(seed);
+      const positions = [], normals = [], uvs = [], indices = [];
+      let vIdx = 0;
+
+      function pushQuad(p0, p1, p2, p3, nx, ny, nz, u0, v0, u1, v1) {
+        positions.push(...p0, ...p1, ...p2, ...p3);
+        for (let k = 0; k < 4; k++) normals.push(nx, ny, nz);
+        uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
+        indices.push(vIdx, vIdx + 1, vIdx + 2, vIdx, vIdx + 2, vIdx + 3);
+        vIdx += 4;
+      }
+
+      const stepH = (yEnd - yStart) / steps;
+      const halfWidths = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const baseW = THREE.MathUtils.lerp(baseBottom, baseTop, t) * 0.5;
+        const j = (i > 0 && i < steps) ? (rand() - 0.5) * jitter : 0;
+        halfWidths.push(Math.max(0.4, baseW + j));
+      }
+
+      for (let i = 0; i < steps; i++) {
+        const y0 = yStart + i * stepH;
+        const y1 = yStart + (i + 1) * stepH;
+        const hw = halfWidths[i];
+        const hwNext = halfWidths[i + 1];
+        const uSpan = (hw * 2) / uvTile;
+        const v0 = y0 / uvTile, v1 = y1 / uvTile;
+
+        pushQuad([-hw, y0, hw], [hw, y0, hw], [hw, y1, hw], [-hw, y1, hw], 0, 0, 1, 0, v0, uSpan, v1);
+        pushQuad([hw, y0, -hw], [-hw, y0, -hw], [-hw, y1, -hw], [hw, y1, -hw], 0, 0, -1, 0, v0, uSpan, v1);
+        pushQuad([hw, y0, hw], [hw, y0, -hw], [hw, y1, -hw], [hw, y1, hw], 1, 0, 0, 0, v0, uSpan, v1);
+        pushQuad([-hw, y0, -hw], [-hw, y0, hw], [-hw, y1, hw], [-hw, y1, -hw], -1, 0, 0, 0, v0, uSpan, v1);
+
+        if (hw > hwNext + 0.02) {
+          const d = (hw - hwNext) / uvTile;
+          pushQuad([-hw, y1, hw], [hw, y1, hw], [hwNext, y1, hwNext], [-hwNext, y1, hwNext], 0, 1, 0, 0, 0, uSpan, d);
+          pushQuad([hw, y1, -hw], [-hw, y1, -hw], [-hwNext, y1, -hwNext], [hwNext, y1, -hwNext], 0, 1, 0, 0, 0, uSpan, d);
+          pushQuad([hw, y1, hw], [hw, y1, -hw], [hwNext, y1, -hwNext], [hwNext, y1, hwNext], 0, 1, 0, 0, 0, uSpan, d);
+          pushQuad([-hw, y1, -hw], [-hw, y1, hw], [-hwNext, y1, hwNext], [-hwNext, y1, -hwNext], 0, 1, 0, 0, 0, uSpan, d);
+        }
+      }
+
+      if (capTop) {
+        const hwTop = halfWidths[steps];
+        const uTop = (hwTop * 2) / uvTile;
+        pushQuad([-hwTop, yEnd, hwTop], [hwTop, yEnd, hwTop], [hwTop, yEnd, -hwTop], [-hwTop, yEnd, -hwTop], 0, 1, 0, 0, 0, uTop, uTop);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    function createKhafreCapGeometry(baseW, yStart, yTop) {
+      const segs = 14;
+      const positions = [], uvs = [], indices = [];
+      let vIdx = 0;
+      const hw = baseW * 0.5;
+      const apex = [0, yTop, 0];
+      const sides = [
+        { pA: [-hw, yStart, hw], pB: [hw, yStart, hw] },
+        { pA: [hw, yStart, hw], pB: [hw, yStart, -hw] },
+        { pA: [hw, yStart, -hw], pB: [-hw, yStart, -hw] },
+        { pA: [-hw, yStart, -hw], pB: [-hw, yStart, hw] }
+      ];
+      sides.forEach((s, sideIdx) => {
+        for (let i = 0; i < segs; i++) {
+          const t0 = i / segs, t1 = (i + 1) / segs;
+          const drop0 = Math.sin(t0 * Math.PI * 5 + sideIdx * 1.7) * 2.1 + Math.cos(t0 * Math.PI * 11) * 0.9;
+          const drop1 = Math.sin(t1 * Math.PI * 5 + sideIdx * 1.7) * 2.1 + Math.cos(t1 * Math.PI * 11) * 0.9;
+          const a0 = [THREE.MathUtils.lerp(s.pA[0], s.pB[0], t0), yStart + drop0, THREE.MathUtils.lerp(s.pA[2], s.pB[2], t0)];
+          const a1 = [THREE.MathUtils.lerp(s.pA[0], s.pB[0], t1), yStart + drop1, THREE.MathUtils.lerp(s.pA[2], s.pB[2], t1)];
+          const sc0 = 1.018 - (drop0 / (yTop - yStart)) * 0.85;
+          const sc1 = 1.018 - (drop1 / (yTop - yStart)) * 0.85;
+          a0[0] *= sc0; a0[2] *= sc0;
+          a1[0] *= sc1; a1[2] *= sc1;
+          positions.push(...a0, ...a1, ...apex);
+          uvs.push(t0 * 2.6, 0, t1 * 2.6, 0, 1.3, 2.2);
+          indices.push(vIdx, vIdx + 1, vIdx + 2);
+          vIdx += 3;
+        }
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createGreatSphinx(limestoneMat, masonryMat, nemesMat, steleMat) {
+      const group = new THREE.Group();
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(74, 2.2, 22), limestoneMat);
+      plinth.position.set(2, 1.1, 0);
+      plinth.castShadow = plinth.receiveShadow = true;
+      group.add(plinth);
+
+      const parts = [
+        { geo: new THREE.BoxGeometry(46, 6.2, 14.8), pos: [-11, 5.2, 0] },
+        { geo: new THREE.BoxGeometry(42, 4.4, 13.4), pos: [-11, 9.6, 0] },
+        { geo: new THREE.BoxGeometry(36, 2.6, 11.4), pos: [-11.5, 12.6, 0] },
+        { geo: new THREE.CylinderGeometry(5.6, 6.8, 36, 12), pos: [-12, 10.6, 0], rot: [0, 0, Math.PI / 2] },
+        { geo: new THREE.SphereGeometry(7.2, 14, 10), pos: [-29, 6.5, 4.8], scale: [1.45, 0.92, 0.72] },
+        { geo: new THREE.SphereGeometry(7.2, 14, 10), pos: [-29, 6.5, -4.8], scale: [1.45, 0.92, 0.72] },
+        { geo: new THREE.TorusGeometry(6.2, 1.15, 8, 16, Math.PI * 0.95), pos: [-31.5, 4.2, 6.8], rot: [Math.PI / 2, 0, 0.3] },
+        { geo: new THREE.CylinderGeometry(6.8, 8.2, 12.2, 14), pos: [11, 8.2, 0], scale: [1.15, 1, 0.95] },
+        { geo: new THREE.SphereGeometry(7.0, 14, 10), pos: [11.5, 11.8, 0], scale: [1.05, 0.78, 1.02] },
+        { geo: new THREE.BoxGeometry(8.5, 8.0, 13.8), pos: [14.2, 5.6, 0], mat: masonryMat }
+      ];
+      parts.forEach((p) => {
+        const m = new THREE.Mesh(p.geo, p.mat || limestoneMat);
+        m.position.set(...p.pos);
+        if (p.rot) m.rotation.set(...p.rot);
+        if (p.scale) m.scale.set(...p.scale);
+        m.castShadow = m.receiveShadow = true;
+        group.add(m);
+      });
+
+      [-6.3, 6.3].forEach((zPos) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(20.5, 4.2, 4.8), masonryMat);
+        arm.position.set(24.5, 3.6, zPos);
+        arm.castShadow = arm.receiveShadow = true;
+        group.add(arm);
+        const paw = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 5.6), masonryMat);
+        paw.position.set(35.8, 3.3, zPos);
+        paw.castShadow = paw.receiveShadow = true;
+        group.add(paw);
+        for (let t = -1.6; t <= 1.6; t += 1.6) {
+          const toe = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 1.25), masonryMat);
+          toe.position.set(38.6, 2.8, zPos + t);
+          toe.castShadow = toe.receiveShadow = true;
+          group.add(toe);
+        }
+      });
+
+      const steleBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 3.4), masonryMat);
+      steleBase.position.set(20.2, 2.4, 0);
+      group.add(steleBase);
+      const stele = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.4, 2.5), steleMat);
+      stele.position.set(20.2, 4.9, 0);
+      stele.castShadow = true;
+      group.add(stele);
+
+      const head = new THREE.Group();
+      head.position.set(13.8, 15.8, 0);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.6, 4.8, 12), limestoneMat);
+      neck.position.set(-0.5, -1.6, 0);
+      head.add(neck);
+      const nemesCrown = new THREE.Mesh(new THREE.BoxGeometry(6.8, 5.8, 9.6), nemesMat);
+      nemesCrown.position.set(-0.6, 1.4, 0);
+      nemesCrown.castShadow = true;
+      head.add(nemesCrown);
+      [-4.6, 4.6].forEach((zOff) => {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(5.2, 6.2, 2.4), nemesMat);
+        wing.position.set(-0.6, 0.2, zOff);
+        wing.rotation.x = zOff > 0 ? 0.22 : -0.22;
+        head.add(wing);
+        const lappet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.2, 2.1), nemesMat);
+        lappet.position.set(1.9, -2.2, zOff * 0.72);
+        head.add(lappet);
+      });
+      const face = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.8, 4.8), limestoneMat);
+      face.position.set(2.2, 1.0, 0);
+      head.add(face);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 4.9), limestoneMat);
+      brow.position.set(3.8, 2.6, 0);
+      head.add(brow);
+      const uraeus = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 1.4, 8), limestoneMat);
+      uraeus.position.set(4.1, 3.6, 0);
+      head.add(uraeus);
+      group.add(head);
+      return group;
+    }
+
+    // Build Complete Great Pyramid Interior (Chambers, Corbelled Grand Gallery, Secret Doors & Big Void Treasure Chamber)
+    function buildKhufuInterior(materials, clippingPlane) {
+      const root = new THREE.Group();
+      const torches = [];
+      const interactables = [];
+      const animatedProps = [];
+
+      // Create cutaway-aware interior materials (so East wall clips open cleanly in Cutaway mode)
+      const intLimeMat = materials.intLimestone;
+      const intGraniteMat = materials.intGranite;
+      const intDarkRockMat = materials.intDarkRock;
+      const goldMat = materials.gold;
+      const copperMat = materials.copper;
+      const hieroWallMat = materials.hieroWall;
+      const hieroGoldSwitchMat = materials.hieroGoldSwitch;
+      const hieroCyanDoorMat = materials.hieroCyanDoor;
+
+      const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 2.2, 0.65) });
+      const cyanFlameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 3.6, 3.3) });
+      const brazierMat = new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.55, metalness: 0.75 });
+
+      // Helper: build hollow room with thick stone walls, optional doorway cutouts on N/S/W walls
+      function addRoomBox({
+        cx, yFloor, cz, w, h, d, mat,
+        openNorth = null, openSouth = null, openWest = null, openEast = null,
+        gabled = false
+      }) {
+        const g = new THREE.Group();
+        const t = 0.75; // stone wall thickness
+
+        // Floor
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, d + t * 2), mat);
+        floor.position.set(cx, yFloor - t * 0.5, cz);
+        floor.receiveShadow = true;
+        g.add(floor);
+
+        // Ceiling (flat or gabled)
+        if (!gabled) {
+          const ceil = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, d + t * 2), mat);
+          ceil.position.set(cx, yFloor + h + t * 0.5, cz);
+          g.add(ceil);
+        } else {
+          // Gabled roof (like Queen's Chamber)
+          const slopeW = w * 0.58;
+          [-1, 1].forEach((side) => {
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(slopeW, t, d + t * 2), mat);
+            slab.position.set(cx + side * w * 0.26, yFloor + h + 1.1, cz);
+            slab.rotation.z = side * -0.42;
+            g.add(slab);
+          });
+        }
+
+        // Helper to build a wall with optional rectangular opening
+        function buildWall(axis, fixedCoord, spanMin, spanMax, opening) {
+          const span = spanMax - spanMin;
+          const centerSpan = (spanMin + spanMax) * 0.5;
+          if (!opening) {
+            const geo = axis === 'z'
+              ? new THREE.BoxGeometry(span + t * 2, h + t, t)
+              : new THREE.BoxGeometry(t, h + t, span + t * 2);
+            const m = new THREE.Mesh(geo, mat);
+            if (axis === 'z') m.position.set(centerSpan, yFloor + h * 0.5, fixedCoord);
+            else m.position.set(fixedCoord, yFloor + h * 0.5, centerSpan);
+            g.add(m);
+            return;
+          }
+          // Split wall around opening { pos, width, height }
+          const oMin = opening.pos - opening.width * 0.5;
+          const oMax = opening.pos + opening.width * 0.5;
+          const oH = opening.height;
+
+          // Left segment
+          if (oMin > spanMin) {
+            const lw = oMin - spanMin;
+            const geo = axis === 'z' ? new THREE.BoxGeometry(lw, h + t, t) : new THREE.BoxGeometry(t, h + t, lw);
+            const m = new THREE.Mesh(geo, mat);
+            if (axis === 'z') m.position.set(spanMin + lw * 0.5, yFloor + h * 0.5, fixedCoord);
+            else m.position.set(fixedCoord, yFloor + h * 0.5, spanMin + lw * 0.5);
+            g.add(m);
+          }
+          // Right segment
+          if (oMax < spanMax) {
+            const rw = spanMax - oMax;
+            const geo = axis === 'z' ? new THREE.BoxGeometry(rw, h + t, t) : new THREE.BoxGeometry(t, h + t, rw);
+            const m = new THREE.Mesh(geo, mat);
+            if (axis === 'z') m.position.set(oMax + rw * 0.5, yFloor + h * 0.5, fixedCoord);
+            else m.position.set(fixedCoord, yFloor + h * 0.5, oMax + rw * 0.5);
+            g.add(m);
+          }
+          // Top lintel above opening
+          if (h > oH) {
+            const th = h - oH;
+            const geo = axis === 'z' ? new THREE.BoxGeometry(opening.width, th + t, t) : new THREE.BoxGeometry(t, th + t, opening.width);
+            const m = new THREE.Mesh(geo, mat);
+            if (axis === 'z') m.position.set(opening.pos, yFloor + oH + th * 0.5, fixedCoord);
+            else m.position.set(fixedCoord, yFloor + oH + th * 0.5, opening.pos);
+            g.add(m);
+          }
+        }
+
+        // North (-Z), South (+Z), West (-X), East (+X)
+        buildWall('z', cz - d * 0.5 - t * 0.5, cx - w * 0.5, cx + w * 0.5, openNorth);
+        buildWall('z', cz + d * 0.5 + t * 0.5, cx - w * 0.5, cx + w * 0.5, openSouth);
+        buildWall('x', cx - w * 0.5 - t * 0.5, cz - d * 0.5, cz + d * 0.5, openWest);
+        buildWall('x', cx + w * 0.5 + t * 0.5, cz - d * 0.5, cz + d * 0.5, openEast);
+
+        root.add(g);
+        return g;
+      }
+
+      // Helper: build sloped or horizontal stone tunnel between (x, y0, z0) and (x, y1, z1)
+      function addTunnel({ x = 0, z0, y0, z1, y1, w = 3.6, h = 3.8, mat = intLimeMat, corbelled = false }) {
+        const dz = z1 - z0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dz, dy);
+        const angle = -Math.atan2(dy, dz); // rotation around X axis
+
+        const g = new THREE.Group();
+        g.position.set(x, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+        g.rotation.x = angle;
+
+        const t = 0.65;
+        // Floor
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, len + 0.6), mat);
+        floor.position.set(0, -t * 0.5, 0);
+        g.add(floor);
+
+        // Stepped floor traction ribs
+        const ribCount = Math.floor(len / 1.4);
+        for (let i = 0; i < ribCount; i++) {
+          const rz = -len * 0.48 + (i / Math.max(1, ribCount)) * len * 0.96;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 0.14, 0.25), mat);
+          rib.position.set(0, 0.06, rz);
+          g.add(rib);
+        }
+
+        if (!corbelled) {
+          // Flat ceiling & straight side walls
+          const ceil = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, len + 0.6), mat);
+          ceil.position.set(0, h + t * 0.5, 0);
+          g.add(ceil);
+
+          [-1, 1].forEach((side) => {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(t, h + t, len + 0.6), mat);
+            wall.position.set(side * (w * 0.5 + t * 0.5), h * 0.5, 0);
+            g.add(wall);
+          });
+        } else {
+          // Grand Gallery iconic 7-tier corbelled stone vault (계단식 코벨 아치 천장)
+          const tiers = 7;
+          const tierH = h / tiers;
+          for (let i = 0; i < tiers; i++) {
+            const inset = i * 0.22;
+            const curHalfW = Math.max(0.85, w * 0.5 - inset);
+            [-1, 1].forEach((side) => {
+              const tierWall = new THREE.Mesh(new THREE.BoxGeometry(0.75, tierH + 0.08, len + 0.5), mat);
+              tierWall.position.set(side * (curHalfW + 0.36), (i + 0.5) * tierH, 0);
+              g.add(tierWall);
+            });
+          }
+          // Narrow top capstone ceiling
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, t, len + 0.6), mat);
+          cap.position.set(0, h + t * 0.5, 0);
+          g.add(cap);
+
+          // Side stone benches (ramps) characteristic of the Grand Gallery
+          [-1, 1].forEach((side) => {
+            const bench = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.72, len), mat);
+            bench.position.set(side * (w * 0.5 - 0.32), 0.36, 0);
+            g.add(bench);
+          });
+        }
+
+        root.add(g);
+        return g;
+      }
+
+      // Helper: Torch / Brazier with HDR Flame & Flickering PointLight
+      function addTorch(x, y, z, { intensity = 24, dist = 24, cyan = false, stand = true } = {}) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+
+        if (stand) {
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.24, 0.45, 8), brazierMat);
+          bowl.position.y = 0.85;
+          g.add(bowl);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.85, 8), brazierMat);
+          pole.position.y = 0.42;
+          g.add(pole);
+        } else {
+          const sconce = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 6), brazierMat);
+          sconce.rotation.x = Math.PI;
+          sconce.position.y = 0.25;
+          g.add(sconce);
+        }
+
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.22, 0.62, 7),
+          cyan ? cyanFlameMat : flameMat
+        );
+        flame.position.y = stand ? 1.32 : 0.78;
+        g.add(flame);
+
+        const light = new THREE.PointLight(cyan ? 0x45f2dd : 0xffa644, intensity, dist, 1.55);
+        light.position.y = stand ? 1.55 : 0.95;
+        g.add(light);
+
+        root.add(g);
+        torches.push({ light, flame, baseIntensity: intensity, phase: Math.random() * 10 });
+        return g;
+      }
+
+      // ================================================================
+      // 1. NORTH ENTRANCE VESTIBULE -> DESCENDING PASSAGE -> SUBTERRANEAN
+      // ================================================================
+      addRoomBox({
+        cx: 0, yFloor: 16.5, cz: -95.5, w: 4.8, h: 4.2, d: 11,
+        mat: intLimeMat,
+        openNorth: { pos: 0, width: 3.8, height: 3.8 },
+        openSouth: { pos: 0, width: 3.4, height: 3.5 }
+      });
+      addTorch(-1.8, 16.5, -92.5, { intensity: 28, dist: 24 });
+      addTorch(1.8, 16.5, -92.5, { intensity: 28, dist: 24 });
+
+      // Upper Descending Passage (-90 -> -56)
+      addTunnel({ x: 0, z0: -90, y0: 16.5, z1: -56, y1: 4.9, w: 3.6, h: 3.6, mat: intLimeMat });
+      addTorch(-1.4, 11.4, -74, { intensity: 18, dist: 20, stand: false });
+
+      // Junction Chamber (-59 -> -53, y=4.9)
+      addRoomBox({
+        cx: 0, yFloor: 4.9, cz: -56, w: 7.4, h: 4.4, d: 6.5,
+        mat: intLimeMat,
+        openNorth: { pos: 0, width: 3.6, height: 3.6 },
+        openSouth: { pos: 0, width: 6.8, height: 3.8 }
+      });
+      addTorch(0, 4.9, -56, { intensity: 24, dist: 22 });
+
+      // Lower Descending Passage (East branch x=+1.8, -53 -> -5, y=4.9 -> -10.0)
+      addTunnel({ x: 1.8, z0: -53, y0: 4.9, z1: -5, y1: -10.0, w: 3.2, h: 3.4, mat: intDarkRockMat });
+      addTorch(0.5, -2.5, -28, { intensity: 16, dist: 20, stand: false });
+
+      // Subterranean Chamber (지하방: x -6..6, z -5..10, y=-10.0)
+      addRoomBox({
+        cx: 0, yFloor: -10.0, cz: 2.5, w: 12, h: 5.2, d: 15,
+        mat: intDarkRockMat,
+        openNorth: { pos: 1.8, width: 3.2, height: 3.4 }
+      });
+      // Unfinished bedrock pit & glowing ancient seal at center of Subterranean Chamber
+      const pitRim = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.35, 8, 16), intDarkRockMat);
+      pitRim.rotation.x = Math.PI / 2;
+      pitRim.position.set(-1.5, -9.85, 3.2);
+      root.add(pitRim);
+      const pitSeal = new THREE.Mesh(new THREE.CircleGeometry(2.0, 20), hieroCyanDoorMat);
+      pitSeal.rotation.x = -Math.PI / 2;
+      pitSeal.position.set(-1.5, -9.92, 3.2);
+      root.add(pitSeal);
+      addTorch(-4.6, -10.0, -2.5, { intensity: 22, dist: 22, cyan: true });
+      addTorch(4.6, -10.0, 7.5, { intensity: 22, dist: 22 });
+
+      // ================================================================
+      // 2. ASCENDING PASSAGE -> LANDING HALL
+      // ================================================================
+      // Ascending Passage (West branch x=-1.8, -53 -> -22, y=4.9 -> 22.0)
+      addTunnel({ x: -1.8, z0: -53, y0: 4.9, z1: -22, y1: 22.0, w: 3.2, h: 3.6, mat: intLimeMat });
+      addTorch(-3.0, 14.0, -37, { intensity: 20, dist: 20, stand: false });
+
+      // Central Landing Hall (중앙 교차로: x -5.6..5.6, z -22..-13.5, y=22.0)
+      addRoomBox({
+        cx: 0, yFloor: 22.0, cz: -17.75, w: 11.2, h: 5.4, d: 8.5,
+        mat: intLimeMat,
+        openNorth: { pos: -1.8, width: 3.4, height: 3.6 },
+        openSouth: { pos: 0, width: 10.6, height: 4.8 }
+      });
+      addTorch(-4.5, 22.0, -20.5, { intensity: 26, dist: 24 });
+      addTorch(4.5, 22.0, -20.5, { intensity: 26, dist: 24 });
+
+      // ================================================================
+      // 3. QUEEN'S CHAMBER & SECRET DOOR #1 -> SECRET SANCTUARY
+      // ================================================================
+      // Short step-down from Landing Hall West side (x=-4.0, z=-14..-7, y=22 -> 18)
+      addTunnel({ x: -4.0, z0: -14, y0: 22.0, z1: -7, y1: 18.0, w: 2.8, h: 3.4, mat: intLimeMat });
+      // Short connector corridor back to center x=0 at y=18.0
+      addRoomBox({
+        cx: -2.0, yFloor: 18.0, cz: -5.5, w: 7.4, h: 3.6, d: 3.4,
+        mat: intLimeMat,
+        openNorth: { pos: -4.0, width: 2.8, height: 3.4 },
+        openSouth: { pos: 0, width: 3.2, height: 3.4 }
+      });
+      // Horizontal Passage to Queen's Chamber (x=0, z=-4..10, y=18.0)
+      addTunnel({ x: 0, z0: -4, y0: 18.0, z1: 10, y1: 18.0, w: 3.2, h: 3.4, mat: intLimeMat });
+      addTorch(-1.2, 19.6, 3, { intensity: 18, dist: 18, stand: false });
+
+      // Queen's Chamber (여왕의 방: x -6..6, z 10..26, y=18.0, gabled roof)
+      addRoomBox({
+        cx: 0, yFloor: 18.0, cz: 18, w: 12, h: 5.8, d: 16,
+        mat: intLimeMat,
+        openNorth: { pos: 0, width: 3.2, height: 3.4 },
+        openSouth: { pos: 0, width: 3.2, height: 3.5 }, // Closed by Secret Door #1!
+        gabled: true
+      });
+      addTorch(-4.8, 18.0, 12.2, { intensity: 28, dist: 24 });
+      addTorch(4.8, 18.0, 12.2, { intensity: 28, dist: 24 });
+      addTorch(-4.8, 18.0, 23.8, { intensity: 28, dist: 24 });
+      addTorch(4.8, 18.0, 23.8, { intensity: 28, dist: 24 });
+
+      // Decorative East-wall corbelled statue niche (historic Queen's Chamber feature)
+      const qNiche = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.2, 2.8), hieroWallMat);
+      qNiche.position.set(-5.75, 20.3, 18);
+      root.add(qNiche);
+
+      // SECRET DOOR #1: Gantenbrink's Copper-Handle Door on South Wall of Queen's Chamber (z = 26.2)
+      const door1Group = new THREE.Group();
+      door1Group.position.set(0, 19.8, 26.25);
+      const door1Slab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.7, 0.72), hieroCyanDoorMat);
+      door1Slab.userData = { interactId: 'door1', label: '간텐브링크의 비밀 석문' };
+      door1Group.add(door1Slab);
+      interactables.push(door1Slab);
+
+      // Iconic gleaming twin copper handles (실제 탐사 로봇이 발견한 구리 손잡이 모티브)
+      [-0.65, 0.65].forEach((hx) => {
+        const pin = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 8, 16), copperMat);
+        pin.position.set(hx, 0.1, -0.38);
+        pin.userData = { interactId: 'door1', label: '간텐브링크의 비밀 석문' };
+        door1Group.add(pin);
+        interactables.push(pin);
+      });
+      root.add(door1Group);
+
+      // Secret Passage behind Door #1 (z=26..33, y=18.0)
+      addTunnel({ x: 0, z0: 26, y0: 18.0, z1: 33, y1: 18.0, w: 3.2, h: 3.5, mat: intLimeMat });
+
+      // SECRET ROOM #1: Secret Hieroglyph Sanctuary (비밀 성소: x -7..7, z 33..46, y=18.0)
+      addRoomBox({
+        cx: 0, yFloor: 18.0, cz: 39.5, w: 14, h: 6.4, d: 13,
+        mat: intGraniteMat,
+        openNorth: { pos: 0, width: 3.2, height: 3.5 }
+      });
+      addTorch(-5.6, 18.0, 35.0, { intensity: 32, dist: 26, cyan: true });
+      addTorch(5.6, 18.0, 35.0, { intensity: 32, dist: 26, cyan: true });
+      addTorch(-5.6, 18.0, 44.0, { intensity: 32, dist: 26, cyan: true });
+      addTorch(5.6, 18.0, 44.0, { intensity: 32, dist: 26, cyan: true });
+
+      // Sanctuary Centerpiece: Levitating Golden Celestial Star-Astrolabe & Sacred Ankh Altar
+      const altarBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.3, 3.4), intGraniteMat);
+      altarBase.position.set(0, 18.65, 40.0);
+      root.add(altarBase);
+
+      const relicGroup = new THREE.Group();
+      relicGroup.position.set(0, 21.1, 40.0);
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 12, 32), goldMat);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 10, 28), goldMat);
+      ring2.rotation.x = Math.PI / 3;
+      const coreGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 3.8, 3.4) })
+      );
+      relicGroup.add(ring1, ring2, coreGem);
+      root.add(relicGroup);
+      animatedProps.push({ obj: relicGroup, ring1, ring2, type: 'astrolabe', baseY: 21.1 });
+
+      // Glowing Sanctuary Hieroglyph Steles
+      const steleBack = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.8, 0.4), hieroCyanDoorMat);
+      steleBack.position.set(0, 20.6, 45.6);
+      root.add(steleBack);
+
+      // ================================================================
+      // 4. GRAND GALLERY (대회랑) -> ANTECHAMBER -> KING'S CHAMBER (왕의 방)
+      // ================================================================
+      // Monumental Corbelled-Vault Grand Gallery (x=0, z=-14..24, y=22.0..44.0, height=8.6m!)
+      addTunnel({
+        x: 0, z0: -14, y0: 22.0, z1: 24, y1: 44.0,
+        w: 4.4, h: 8.6, mat: intLimeMat, corbelled: true
+      });
+      // Dramatic pairs of wall torches marching up the Grand Gallery
+      for (let i = 0; i < 4; i++) {
+        const t = (i + 0.5) / 4;
+        const gz = THREE.MathUtils.lerp(-12, 22, t);
+        const gy = THREE.MathUtils.lerp(22.0, 44.0, t);
+        addTorch(-1.75, gy + 1.4, gz, { intensity: 28, dist: 24, stand: false });
+        addTorch(1.75, gy + 1.4, gz, { intensity: 28, dist: 24, stand: false });
+      }
+
+      // Antechamber with Granite Portcullis Slabs (z=24..31, y=44.0)
+      addTunnel({ x: 0, z0: 24, y0: 44.0, z1: 31, y1: 44.0, w: 3.4, h: 3.8, mat: intGraniteMat });
+
+      // King's Chamber (왕의 방: x -8..8, z 31..49, y=44.0, height=7.0m, Aswan Red Granite)
+      addRoomBox({
+        cx: 0, yFloor: 44.0, cz: 40, w: 16, h: 7.0, d: 18,
+        mat: intGraniteMat,
+        openNorth: { pos: 0, width: 3.4, height: 3.8 }
+      });
+      // Add hidden portal frame on North-West of King's Chamber (x = -5.2, z = 31)
+      // Carve passage behind North-West by adding an opening panel & secret sliding granite door!
+      //Wait: since North wall has openNorth at pos=0, let's place Door #2 right at x=-5.2, z=30.65 AND build a visual stone frame!
+      // Actually let's give King's Chamber TWO North openings by using custom North wall segments, OR place Door #2 cleanly on the WEST wall of the Antechamber OR North-West wall of King's Chamber!
+      // Wait: let's check our walkable zone `big_void_stairs`: x: [-6.8, -3.6], z: [31.5 -> 20]. If King's Chamber North wall is solid at x=-5.2, the player would see a wall visually!
+      // Let's fix that right now so the North-West wall has a REAL open portal behind Door #2!
+      // We can simply make `openNorth` cover `pos: -2.6, width: 8.6` and put a solid granite divider pillar between `x = -3.4` and `x = -1.7`!
+      // Genius! Let's check:
+      //   x = -6.9 to -3.5 -> Secret Portal #2 (width 3.4m, centered at x = -5.2)!
+      //   x = -3.5 to -1.7 -> Solid Granite Pillar (width 1.8m, height 7.0m)
+      //   x = -1.7 to +1.7 -> Main Entrance from Antechamber (width 3.4m, centered at x = 0)!
+      // Let's replace King's Chamber call cleanly below!
+      root.remove(root.children[root.children.length - 1]); // remove previous Kings Chamber box
+      addRoomBox({
+        cx: 0, yFloor: 44.0, cz: 40, w: 16, h: 7.0, d: 18,
+        mat: intGraniteMat,
+        openNorth: { pos: -2.6, width: 8.6, height: 3.8 }
+      });
+      // Granite divider wall separating Antechamber entrance (x=0) and Secret Portal #2 (x=-5.2)
+      const kingDivider = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.0, 0.9), intGraniteMat);
+      kingDivider.position.set(-2.6, 47.5, 30.62);
+      root.add(kingDivider);
+
+      // Granite Sarcophagus (왕의 빈 화강암 석관) near West side of King's Chamber
+      const sarcGroup = new THREE.Group();
+      sarcGroup.position.set(-3.6, 44.0, 42.5);
+      const sarcBottom = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.35, 3.6), intGraniteMat);
+      sarcBottom.position.y = 0.18;
+      sarcGroup.add(sarcBottom);
+      [-0.9, 0.9].forEach((sx) => {
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.35, 3.6), intGraniteMat);
+        sw.position.set(sx, 0.85, 0);
+        sarcGroup.add(sw);
+      });
+      [-1.65, 1.65].forEach((sz) => {
+        const ew = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 0.3), intGraniteMat);
+        ew.position.set(0, 0.85, sz);
+        sarcGroup.add(ew);
+      });
+      // Subtle golden glow inside the empty sarcophagus
+      const sarcGlow = new THREE.PointLight(0xffbe55, 14, 10, 1.8);
+      sarcGlow.position.set(0, 1.4, 0);
+      sarcGroup.add(sarcGlow);
+      root.add(sarcGroup);
+
+      // King's Chamber 4 Corner Golden Braziers
+      addTorch(-6.4, 44.0, 33.2, { intensity: 36, dist: 28 });
+      addTorch(6.4, 44.0, 33.2, { intensity: 36, dist: 28 });
+      addTorch(-6.4, 44.0, 46.8, { intensity: 36, dist: 28 });
+      addTorch(6.4, 44.0, 46.8, { intensity: 36, dist: 28 });
+
+      // Decorative Hieroglyph Wall Reliefs in King's Chamber
+      const kingReliefSouth = new THREE.Mesh(new THREE.BoxGeometry(5.5, 3.8, 0.25), hieroWallMat);
+      kingReliefSouth.position.set(0, 47.2, 48.85);
+      root.add(kingReliefSouth);
+
+      // SECRET SWITCH #2: Glowing Golden Eye of Horus Tablet next to Secret Door #2
+      const switch2Mesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.9, 0.32), hieroGoldSwitchMat);
+      switch2Mesh.position.set(-2.6, 46.2, 31.18);
+      switch2Mesh.userData = { interactId: 'door2', label: '호루스의 눈 비밀 석판 스위치' };
+      root.add(switch2Mesh);
+      interactables.push(switch2Mesh);
+
+      // SECRET DOOR #2: Massive Sliding Granite Portal at x = -5.2, z = 30.65
+      const door2Group = new THREE.Group();
+      door2Group.position.set(-5.2, 45.95, 30.62);
+      const door2Slab = new THREE.Mesh(new THREE.BoxGeometry(3.5, 3.9, 0.78), hieroGoldSwitchMat);
+      door2Slab.userData = { interactId: 'door2', label: '대공간(Big Void) 비밀 화강암 문' };
+      door2Group.add(door2Slab);
+      interactables.push(door2Slab);
+      root.add(door2Group);
+
+      // ================================================================
+      // 5. SECRET STAIRCASE -> HIDDEN 'BIG VOID' GOLDEN TREASURE CHAMBER
+      // ================================================================
+      // Flat hidden vestibule behind Door #2 (x=-5.2, z=30.6..21, y=44.0)
+      addTunnel({ x: -5.2, z0: 21, y0: 44.0, z1: 31, y1: 44.0, w: 3.2, h: 3.6, mat: intGraniteMat });
+      // Ascending secret granite staircase (x=-5.2, z=21 -> 5, y=44.0 -> 58.0)
+      addTunnel({ x: -5.2, z0: 5, y0: 58.0, z1: 21, y1: 44.0, w: 3.2, h: 3.8, mat: intGraniteMat });
+      addTorch(-6.3, 52.0, 13, { intensity: 24, dist: 20, stand: false });
+
+      // Upper Hidden 'Big Void' Golden Treasure Chamber (대공간 황금 보물실: x -7.5..7.5, z -17..15, y=58.0..69.0)
+      addRoomBox({
+        cx: 0, yFloor: 58.0, cz: -1, w: 15, h: 10.6, d: 32,
+        mat: intGraniteMat,
+        openSouth: { pos: -5.2, width: 3.4, height: 3.8 },
+        gabled: true
+      });
+      // Make sure the South opening connects smoothly to the top of the stairs at z = 5..15!
+      // Wait: stairs reach y=58 at z=5 while Big Void South wall is at z=15! Let's fix stair z so stairs reach y=58 at z=15.2!
+      // Let's check: Door #2 is at z=30.6, y=44.0. If stairs run from z=30.6, y=44.0 straight up to z=15.0, y=58.0:
+      // Length = hypot(15.6, 14) = 21m, slope = 41.9 deg (epic steep pyramid shaft!), ending RIGHT at z=15.0, y=58.0 (the exact South wall of Big Void)!
+      // Let's replace the 2 stair segments above cleanly with that exact seamless connection!
+      root.remove(root.children[root.children.length - 4]); // flat vestibule
+      root.remove(root.children[root.children.length - 3]); // old stairs
+      root.remove(root.children[root.children.length - 2]); // old stair torch
+      addTunnel({ x: -5.2, z0: 15, y0: 58.0, z1: 30.6, y1: 44.0, w: 3.2, h: 3.9, mat: intGraniteMat });
+      addTorch(-6.3, 52.5, 22.8, { intensity: 26, dist: 22, stand: false });
+
+      // Volumetric-Style Celestial Star-Shaft Light Beam inside Big Void!
+      const beamGeo = new THREE.ConeGeometry(4.6, 14.5, 24, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(2.2, 1.75, 0.85),
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const lightBeam = new THREE.Mesh(beamGeo, beamMat);
+      lightBeam.position.set(0, 64.5, -2.5);
+      root.add(lightBeam);
+      animatedProps.push({ obj: lightBeam, type: 'beam' });
+
+      // Central Golden Solar Barque (황금 태양의 배) & Pharaoh Shrine on Pedestal
+      const dais = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.1, 10.5), intGraniteMat);
+      dais.position.set(0, 58.55, -2.5);
+      root.add(dais);
+
+      const barqueGroup = new THREE.Group();
+      barqueGroup.position.set(0, 59.8, -2.5);
+      // Curved golden boat hull
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.72, 7.2, 12), goldMat);
+      hull.rotation.x = Math.PI / 2;
+      hull.scale.set(1.25, 1.0, 0.65);
+      barqueGroup.add(hull);
+      // Sweeping prow & stern lotus finials
+      [-3.9, 3.9].forEach((bz) => {
+        const finial = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 8), goldMat);
+        finial.position.set(0, 1.05, bz);
+        finial.rotation.x = bz > 0 ? 0.42 : -0.42;
+        barqueGroup.add(finial);
+      });
+      // Golden shrine canopy in middle of barque
+      const shrineBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.1, 2.4), goldMat);
+      shrineBox.position.set(0, 1.45, 0);
+      barqueGroup.add(shrineBox);
+      // Floating Glowing Sun Disk above the Shrine
+      const sunOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.62, 16, 16),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 2.9, 0.9) })
+      );
+      sunOrb.position.set(0, 3.6, 0);
+      barqueGroup.add(sunOrb);
+      root.add(barqueGroup);
+      animatedProps.push({ obj: sunOrb, type: 'floatOrb', baseY: 3.6 });
+
+      // Golden Canopic Chests, Obelisk Relics & Treasure Piles around Big Void
+      const treasureCoords = [
+        [-5.2, -11], [5.2, -11], [-5.2, -2], [5.2, -2], [-5.2, 7], [5.2, 7]
+      ];
+      treasureCoords.forEach(([tx, tz], idx) => {
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.15, 1.2), goldMat);
+        chest.position.set(tx, 58.58, tz);
+        chest.rotation.y = (idx % 2 === 0 ? 0.25 : -0.25);
+        root.add(chest);
+        const pyramidRelic = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 4), goldMat);
+        pyramidRelic.position.set(tx, 59.7, tz);
+        pyramidRelic.rotation.y = Math.PI / 4;
+        root.add(pyramidRelic);
+      });
+
+      // Radiant Golden Illumination inside Big Void
+      const bigVoidMainLight = new THREE.PointLight(0xffcf6e, 75, 42, 1.4);
+      bigVoidMainLight.position.set(0, 65.5, -2.5);
+      root.add(bigVoidMainLight);
+
+      addTorch(-5.8, 58.0, -13.5, { intensity: 38, dist: 30 });
+      addTorch(5.8, 58.0, -13.5, { intensity: 38, dist: 30 });
+      addTorch(-5.8, 58.0, 12.0, { intensity: 38, dist: 30 });
+      addTorch(5.8, 58.0, 12.0, { intensity: 38, dist: 30 });
+
+      // Apply clipping plane support to interior walls (will be toggled on in Cutaway Mode)
+      root.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          obj.castShadow = false;
+          obj.receiveShadow = true;
+        }
+      });
+
+      return {
+        root,
+        torches,
+        interactables,
+        animatedProps,
+        door1Group,
+        door2Group,
+        switch2Mesh,
+        door1ClosedY: 19.8,
+        door1OpenY: 23.4,
+        door2ClosedY: 45.95,
+        door2OpenY: 49.7
+      };
+    }
+
+    // Walkable Interior Zones (100% collision-safe & matches exact 3D chambers/stairs)
+    function createWalkableZones() {
+      return [
+        {
+          id: 'entrance', name: '북쪽 셰브론 입구',
+          xMin: -2.2, xMax: 2.2, zMin: -108, zMax: -89.5,
+          yAtZ: () => 16.5
+        },
+        {
+          id: 'desc_upper', name: '하강 통로 (상단)',
+          xMin: -1.4, xMax: 1.4, zMin: -90.5, zMax: -55.0,
+          yAtZ: (z) => THREE.MathUtils.lerp(16.5, 4.9, THREE.MathUtils.clamp((z - (-90)) / 34, 0, 1))
+        },
+        {
+          id: 'junction', name: '통로 교차로 (좌: 상승 / 우: 지하)',
+          xMin: -3.2, xMax: 3.2, zMin: -58.8, zMax: -52.2,
+          yAtZ: () => 4.9
+        },
+        {
+          id: 'desc_lower', name: '하강 통로 (지하방 방향)',
+          xMin: 0.4, xMax: 3.1, zMin: -53.2, zMax: -4.2,
+          yAtZ: (z) => THREE.MathUtils.lerp(4.9, -10.0, THREE.MathUtils.clamp((z - (-53)) / 48, 0, 1))
+        },
+        {
+          id: 'sub', name: '지하방 (미완성 암반 석실)',
+          xMin: -5.3, xMax: 5.3, zMin: -4.6, zMax: 9.2,
+          yAtZ: () => -10.0
+        },
+        {
+          id: 'asc_passage', name: '상승 통로',
+          xMin: -3.1, xMax: -0.4, zMin: -53.2, zMax: -21.2,
+          yAtZ: (z) => THREE.MathUtils.lerp(4.9, 22.0, THREE.MathUtils.clamp((z - (-53)) / 31, 0, 1))
+        },
+        {
+          id: 'landing', name: '중앙 교차로 (중앙: 대회랑 / 우측: 여왕의 방)',
+          xMin: -5.1, xMax: 5.1, zMin: -21.6, zMax: -13.2,
+          yAtZ: () => 22.0
+        },
+        {
+          id: 'queen_stairs', name: '여왕의 방 진입 계단',
+          xMin: -5.1, xMax: -2.8, zMin: -14.2, zMax: -6.5,
+          yAtZ: (z) => THREE.MathUtils.lerp(22.0, 18.0, THREE.MathUtils.clamp((z - (-14)) / 7, 0, 1))
+        },
+        {
+          id: 'queen_bend', name: '수평 통로 연결부',
+          xMin: -5.1, xMax: 1.4, zMin: -7.0, zMax: -3.6,
+          yAtZ: () => 18.0
+        },
+        {
+          id: 'queen_hall', name: '여왕의 방 수평 통로',
+          xMin: -1.3, xMax: 1.3, zMin: -4.2, zMax: 10.6,
+          yAtZ: () => 18.0
+        },
+        {
+          id: 'queen', name: '여왕의 방 (남쪽 벽에 비밀 석문 존재)',
+          xMin: -5.3, xMax: 5.3, zMin: 10.2, zMax: 25.4,
+          yAtZ: () => 18.0
+        },
+        {
+          id: 'queen_secret_pass', name: '개방된 비밀 통풍구 통로',
+          xMin: -1.3, xMax: 1.3, zMin: 25.0, zMax: 33.4,
+          yAtZ: () => 18.0,
+          requiresDoor: 'door1'
+        },
+        {
+          id: 'sanctuary', name: '✨ 비밀 성소 (아누비스 천문 성궤)',
+          xMin: -6.2, xMax: 6.2, zMin: 33.0, zMax: 45.2,
+          yAtZ: () => 18.0,
+          requiresDoor: 'door1'
+        },
+        {
+          id: 'gallery', name: '대회랑 (Grand Gallery · 높이 8.6m 코벨 아치)',
+          xMin: -1.7, xMax: 1.7, zMin: -14.0, zMax: 24.4,
+          yAtZ: (z) => THREE.MathUtils.lerp(22.0, 44.0, THREE.MathUtils.clamp((z - (-14)) / 38, 0, 1))
+        },
+        {
+          id: 'antechamber', name: '왕의 방 전실 (화강암 방어문)',
+          xMin: -1.4, xMax: 1.4, zMin: 23.8, zMax: 31.6,
+          yAtZ: () => 44.0
+        },
+        {
+          id: 'king', name: '왕의 방 (아스완 화강암 & 석관 · 북벽 석판 스위치)',
+          xMin: -7.2, xMax: 7.2, zMin: 31.2, zMax: 48.2,
+          yAtZ: () => 44.0
+        },
+        {
+          id: 'bigvoid_stairs', name: '숨겨진 대공간(Big Void) 상승 통로',
+          xMin: -6.5, xMax: -3.9, zMin: 14.5, zMax: 31.8,
+          yAtZ: (z) => THREE.MathUtils.lerp(58.0, 44.0, THREE.MathUtils.clamp((z - 15) / 15.6, 0, 1)),
+          requiresDoor: 'door2'
+        },
+        {
+          id: 'bigvoid', name: '👑 미발견 대공간(Big Void) — 파라오의 황금 보물실',
+          xMin: -6.8, xMax: 6.8, zMin: -16.2, zMax: 14.8,
+          yAtZ: () => 58.0,
+          requiresDoor: 'door2'
+        }
+      ];
+    }
+
+    function initApp() {
+      setProgress(14, 'WebGL2 HDR 렌더러 및 로컬 클리핑 엔진 초기화...');
+
+      const container = document.getElementById('canvas-container');
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        stencil: false
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.localClippingEnabled = true;
+      container.appendChild(renderer.domElement);
+
+      const gl = renderer.getContext();
+      const supportsHalfFloat = renderer.capabilities.isWebGL2 && Boolean(
+        gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')
+      );
+      document.getElementById('hdr-mode-pill').textContent = supportsHalfFloat
+        ? 'HDR HalfFloat'
+        : 'WebGL Standard HDR';
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xdfb889, 0.00048);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.35, 10000);
+      camera.position.set(270, 58, 255);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.055;
+      controls.maxPolarAngle = Math.PI * 0.492;
+      controls.minPolarAngle = 0.06;
+      controls.minDistance = 16;
+      controls.maxDistance = 1250;
+      controls.target.set(-35, 38, 15);
+      controls.update();
+
+      setProgress(30, '석회암·아스완 화강암·상형문자·황금 PBR 텍스처 생성...');
+
+      const khufuTex = createLimestoneTextures({ size: 512, rows: 14, cols: 7, baseHue: [204, 166, 114], variation: 24 });
+      const khafreCoreTex = createLimestoneTextures({ size: 512, rows: 14, cols: 7, baseHue: [198, 159, 108], variation: 22 });
+      const turaCapTex = createLimestoneTextures({ size: 512, rows: 12, cols: 6, baseHue: [232, 214, 180], variation: 12, smoothCasing: true });
+      const graniteTex = createLimestoneTextures({ size: 512, rows: 10, cols: 5, baseHue: [134, 88, 68], variation: 18, graniteMode: true });
+      const darkRockTex = createLimestoneTextures({ size: 256, rows: 8, cols: 5, baseHue: [92, 74, 58], variation: 22, graniteMode: true });
+      const sandTex = createDesertSandTextures(512);
+      const nemesTex = createNemesTexture();
+      const steleTex = createDreamSteleTexture();
+      const hieroWallTex = createHieroglyphPanelTexture(false, false);
+      const hieroGoldTex = createHieroglyphPanelTexture(true, false);
+      const hieroCyanTex = createHieroglyphPanelTexture(true, true);
+
+      // Cutaway Plane (slices off East half x > 6.5 of Khufu in Cutaway Mode)
+      const cutawayPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 6.5);
+      const interiorCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 5.8);
+
+      const limestoneMat = new THREE.MeshStandardMaterial({
+        map: khufuTex.map, bumpMap: khufuTex.bumpMap, bumpScale: 1.45,
+        roughnessMap: khufuTex.roughnessMap, roughness: 0.92, metalness: 0.02
+      });
+
+      // Dedicated Khufu outer shell material so Cutaway clips ONLY Khufu cleanly
+      const khufuShellMat = limestoneMat.clone();
+      khufuShellMat.side = THREE.DoubleSide;
+
+      const khafreCoreMat = new THREE.MeshStandardMaterial({
+        map: khafreCoreTex.map, bumpMap: khafreCoreTex.bumpMap, bumpScale: 1.5,
+        roughnessMap: khafreCoreTex.roughnessMap, roughness: 0.93, metalness: 0.02
+      });
+
+      const turaCapMat = new THREE.MeshStandardMaterial({
+        map: turaCapTex.map, bumpMap: turaCapTex.bumpMap, bumpScale: 0.45,
+        roughnessMap: turaCapTex.roughnessMap, roughness: 0.64, metalness: 0.04
+      });
+
+      const graniteMat = new THREE.MeshStandardMaterial({
+        map: graniteTex.map, bumpMap: graniteTex.bumpMap, bumpScale: 1.25,
+        roughnessMap: graniteTex.roughnessMap, roughness: 0.78, metalness: 0.06
+      });
+
+      // Interior materials (support dynamic cutaway clipping)
+      const intLimestoneMat = new THREE.MeshStandardMaterial({
+        map: khufuTex.map, bumpMap: khufuTex.bumpMap, bumpScale: 1.1,
+        color: new THREE.Color(0xdcb47e), roughness: 0.88, metalness: 0.03
+      });
+      const intGraniteMat = new THREE.MeshStandardMaterial({
+        map: graniteTex.map, bumpMap: graniteTex.bumpMap, bumpScale: 1.0,
+        color: new THREE.Color(0xb8765b), roughness: 0.68, metalness: 0.08
+      });
+      const intDarkRockMat = new THREE.MeshStandardMaterial({
+        map: darkRockTex.map, bumpMap: darkRockTex.bumpMap, bumpScale: 1.4,
+        color: new THREE.Color(0x886c52), roughness: 0.94, metalness: 0.02
+      });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xf7c954), roughness: 0.22, metalness: 0.92,
+        emissive: new THREE.Color(0x3a2204), emissiveIntensity: 0.35
+      });
+      const copperMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xd97848), roughness: 0.3, metalness: 0.88,
+        emissive: new THREE.Color(0x3a1404), emissiveIntensity: 0.4
+      });
+      const hieroWallMat = new THREE.MeshStandardMaterial({
+        map: hieroWallTex.map, roughness: 0.84, metalness: 0.04
+      });
+      const hieroGoldSwitchMat = new THREE.MeshStandardMaterial({
+        map: hieroGoldTex.map, emissiveMap: hieroGoldTex.emissiveMap,
+        emissive: new THREE.Color(0xffbe42), emissiveIntensity: 1.5,
+        roughness: 0.52, metalness: 0.25
+      });
+      const hieroCyanDoorMat = new THREE.MeshStandardMaterial({
+        map: hieroCyanTex.map, emissiveMap: hieroCyanTex.emissiveMap,
+        emissive: new THREE.Color(0x45f2dd), emissiveIntensity: 1.35,
+        roughness: 0.58, metalness: 0.18
+      });
+
+      const interiorClipMats = [intLimestoneMat, intGraniteMat, intDarkRockMat];
+
+      const sphinxBodyMat = new THREE.MeshStandardMaterial({
+        map: khufuTex.map, bumpMap: khufuTex.bumpMap, bumpScale: 1.8,
+        color: new THREE.Color(0xe6be8a), roughness: 0.9, metalness: 0.02
+      });
+      const sphinxMasonryMat = new THREE.MeshStandardMaterial({
+        map: khafreCoreTex.map, bumpMap: khafreCoreTex.bumpMap, bumpScale: 1.1,
+        color: new THREE.Color(0xdcb47e), roughness: 0.88, metalness: 0.02
+      });
+      const nemesMat = new THREE.MeshStandardMaterial({
+        map: nemesTex, bumpMap: khufuTex.bumpMap, bumpScale: 1.0, roughness: 0.86
+      });
+      const steleMat = new THREE.MeshStandardMaterial({
+        map: steleTex, roughness: 0.72, metalness: 0.06
+      });
+      const sandMat = new THREE.MeshStandardMaterial({
+        map: sandTex.map, bumpMap: sandTex.bumpMap, bumpScale: 0.85,
+        roughness: 0.94, metalness: 0.01, vertexColors: true
+      });
+
+      setProgress(48, '기자 고원 사막 지형 · 3대 피라미드 · 대스핑크스 건축...');
+
+      // 1. Desert Terrain
+      const terrainGeo = new THREE.PlaneGeometry(2600, 2600, 200, 200);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const posAttr = terrainGeo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+      const colSand = new THREE.Color(0xe4be8a);
+      const colRock = new THREE.Color(0xb99467);
+      const colQuarry = new THREE.Color(0xa68055);
+      const tmpCol = new THREE.Color();
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i), vz = posAttr.getZ(i);
+        const vy = getTerrainHeight(vx, vz);
+        posAttr.setY(i, vy);
+        const rockMix = THREE.MathUtils.clamp(fbm(vx * 0.012 + 3.1, vz * 0.012 - 2.4, 3), 0, 1);
+        tmpCol.copy(colSand).lerp(colRock, rockMix * 0.42);
+        if (vy < -5.2 && Math.abs(vx - 145) < 62 && Math.abs(vz - 145) < 38) {
+          tmpCol.lerp(colQuarry, 0.55);
+        }
+        colors[i * 3] = tmpCol.r;
+        colors[i * 3 + 1] = tmpCol.g;
+        colors[i * 3 + 2] = tmpCol.b;
+      }
+      terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      terrainGeo.computeVertexNormals();
+      const terrainMesh = new THREE.Mesh(terrainGeo, sandMat);
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // 2. Great Pyramid of Khufu + FULL INTERIOR!
+      const khufuGroup = new THREE.Group();
+      const khufuY = getTerrainHeight(0, -145) - 1.2;
+      khufuGroup.position.set(0, khufuY, -145);
+
+      const khufuGeo = createSteppedPyramidGeometry({
+        baseBottom: 230, baseTop: 9.5, yStart: 0, yEnd: 139, steps: 64, uvTile: 24, jitter: 0.28, seed: 11
+      });
+      const khufuMesh = new THREE.Mesh(khufuGeo, khufuShellMat);
+      khufuMesh.castShadow = true;
+      khufuMesh.receiveShadow = true;
+      khufuGroup.add(khufuMesh);
+
+      // North Face Chevron Entrance Portal Frame (connects directly to interior vestibule!)
+      const chevronGroup = new THREE.Group();
+      chevronGroup.position.set(0, 16.5, -101.5);
+      [-1, 1].forEach((side) => {
+        const gable = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.5, 5.2), limestoneMat);
+        gable.position.set(side * 2.5, 4.6, -0.4);
+        gable.rotation.z = side * -0.58;
+        gable.castShadow = true;
+        chevronGroup.add(gable);
+        const gableUpper = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.4, 5.0), limestoneMat);
+        gableUpper.position.set(side * 2.6, 6.3, -0.2);
+        gableUpper.rotation.z = side * -0.58;
+        gableUpper.castShadow = true;
+        chevronGroup.add(gableUpper);
+      });
+      // Stone steps platform outside North entrance so you can stand right at the portal
+      const entryPlatform = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.2, 9.0), limestoneMat);
+      entryPlatform.position.set(0, -0.6, -4.5);
+      entryPlatform.receiveShadow = true;
+      chevronGroup.add(entryPlatform);
+      khufuGroup.add(chevronGroup);
+
+      setProgress(62, '쿠푸 대피라미드 내부 석실 · 대회랑 · 비밀의 문 · 대공간 보물실 구축...');
+
+      const interior = buildKhufuInterior({
+        intLimestone: intLimestoneMat,
+        intGranite: intGraniteMat,
+        intDarkRock: intDarkRockMat,
+        gold: goldMat,
+        copper: copperMat,
+        hieroWall: hieroWallMat,
+        hieroGoldSwitch: hieroGoldSwitchMat,
+        hieroCyanDoor: hieroCyanDoorMat
+      }, interiorCutPlane);
+      khufuGroup.add(interior.root);
+
+      // 3 Queens' Pyramids East of Khufu
+      [
+        { x: 148, z: -72, w: 46, h: 28 },
+        { x: 148, z: -12, w: 47, h: 29 },
+        { x: 148, z: 48, w: 45, h: 27 }
+      ].forEach((q, idx) => {
+        const qGeo = createSteppedPyramidGeometry({
+          baseBottom: q.w, baseTop: 4.5, yStart: 0, yEnd: q.h, steps: 18, uvTile: 16, jitter: 0.25, seed: 50 + idx
+        });
+        const qMesh = new THREE.Mesh(qGeo, limestoneMat);
+        qMesh.position.set(q.x, getTerrainHeight(q.x, -145 + q.z) - khufuY - 1.5, q.z);
+        qMesh.castShadow = qMesh.receiveShadow = true;
+        khufuGroup.add(qMesh);
+      });
+      scene.add(khufuGroup);
+
+      // 3. Pyramid of Khafre
+      const khafreGroup = new THREE.Group();
+      const khafreY = getTerrainHeight(-175, 110) - 1.5;
+      khafreGroup.position.set(-175, khafreY, 110);
+      const khafreCoreMesh = new THREE.Mesh(
+        createSteppedPyramidGeometry({ baseBottom: 215, baseTop: 58.5, yStart: 0, yEnd: 101, steps: 48, uvTile: 24, jitter: 0.26, capTop: false, seed: 22 }),
+        khafreCoreMat
+      );
+      khafreCoreMesh.castShadow = khafreCoreMesh.receiveShadow = true;
+      khafreGroup.add(khafreCoreMesh);
+      const khafreCapMesh = new THREE.Mesh(createKhafreCapGeometry(59.2, 100.5, 136.4), turaCapMat);
+      khafreCapMesh.castShadow = khafreCapMesh.receiveShadow = true;
+      khafreGroup.add(khafreCapMesh);
+      scene.add(khafreGroup);
+
+      // Khafre Causeway
+      const cwStart = new THREE.Vector2(-60, 118), cwEnd = new THREE.Vector2(152, 168);
+      for (let i = 0; i < 16; i++) {
+        const t = (i + 0.5) / 16;
+        const cx = THREE.MathUtils.lerp(cwStart.x, cwEnd.x, t);
+        const cz = THREE.MathUtils.lerp(cwStart.y, cwEnd.y, t);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(15.5, 4.2, 6.2), limestoneMat);
+        seg.position.set(cx, getTerrainHeight(cx, cz) + 0.4, cz);
+        seg.rotation.y = -Math.atan2(cwEnd.y - cwStart.y, cwEnd.x - cwStart.x);
+        seg.castShadow = seg.receiveShadow = true;
+        scene.add(seg);
+      }
+
+      // 4. Pyramid of Menkaure
+      const menkGroup = new THREE.Group();
+      const menkY = getTerrainHeight(-345, 340) - 1.5;
+      menkGroup.position.set(-345, menkY, 340);
+      const menkLower = new THREE.Mesh(
+        createSteppedPyramidGeometry({ baseBottom: 104, baseTop: 76, yStart: 0, yEnd: 17.5, steps: 12, uvTile: 16, capTop: false, seed: 33 }),
+        graniteMat
+      );
+      const menkUpper = new THREE.Mesh(
+        createSteppedPyramidGeometry({ baseBottom: 75.5, baseTop: 4.5, yStart: 17.5, yEnd: 65, steps: 26, uvTile: 18, seed: 34 }),
+        limestoneMat
+      );
+      menkLower.castShadow = menkLower.receiveShadow = true;
+      menkUpper.castShadow = menkUpper.receiveShadow = true;
+      menkGroup.add(menkLower, menkUpper);
+      [-45, 0, 42].forEach((dx, idx) => {
+        const sub = new THREE.Mesh(
+          createSteppedPyramidGeometry({ baseBottom: 28 - idx * 3, baseTop: 3.5, yStart: 0, yEnd: 18 - idx * 2, steps: 11, uvTile: 12, seed: 70 + idx }),
+          limestoneMat
+        );
+        sub.position.set(dx, getTerrainHeight(-345 + dx, 425) - menkY - 1.2, 85);
+        sub.castShadow = sub.receiveShadow = true;
+        menkGroup.add(sub);
+      });
+      scene.add(menkGroup);
+
+      // 5. Great Sphinx & Valley Temple
+      const sphinxY = getTerrainHeight(145, 145);
+      const sphinx = createGreatSphinx(sphinxBodyMat, sphinxMasonryMat, nemesMat, steleMat);
+      sphinx.position.set(145, sphinxY - 0.5, 145);
+      scene.add(sphinx);
+
+      const templeGroup = new THREE.Group();
+      templeGroup.position.set(204, getTerrainHeight(204, 152) - 0.8, 152);
+      [[0, 3.2, -16, 26, 6.4, 3.2], [0, 3.0, 16, 26, 6.0, 3.2], [-12, 2.8, 0, 3.0, 5.6, 30], [12, 2.6, -9, 3.0, 5.2, 12], [12, 2.6, 9, 3.0, 5.2, 12]]
+        .forEach(([x, y, z, w, h, d]) => {
+          const wm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), limestoneMat);
+          wm.position.set(x, y, z);
+          wm.castShadow = wm.receiveShadow = true;
+          templeGroup.add(wm);
+        });
+      for (let ix = -6; ix <= 6; ix += 6) {
+        for (let iz = -9; iz <= 9; iz += 6) {
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(1.5, 5.4, 1.5), graniteMat);
+          pil.position.set(ix, 2.7, iz);
+          pil.castShadow = pil.receiveShadow = true;
+          templeGroup.add(pil);
+        }
+      }
+      scene.add(templeGroup);
+
+      // 6. Instanced Mastabas & Boulders
+      const randEnv = mulberry32(808);
+      const mastabaCoords = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 4; c++) {
+          mastabaCoords.push({ x: -165 - c * 28, z: -215 + r * 26, sx: 18 + randEnv() * 5, sy: 3.4 + randEnv() * 2, sz: 10 + randEnv() * 3 });
+        }
+      }
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 3; c++) {
+          mastabaCoords.push({ x: 195 + c * 26, z: -190 + r * 28, sx: 15 + randEnv() * 4, sy: 3.0 + randEnv() * 1.8, sz: 11 + randEnv() * 3 });
+        }
+      }
+      const mastabaInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), limestoneMat, mastabaCoords.length);
+      mastabaInst.castShadow = mastabaInst.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      mastabaCoords.forEach((m, i) => {
+        dummy.position.set(m.x, getTerrainHeight(m.x, m.z) + m.sy * 0.42, m.z);
+        dummy.rotation.set(0, (randEnv() - 0.5) * 0.05, 0);
+        dummy.scale.set(m.sx, m.sy, m.sz);
+        dummy.updateMatrix();
+        mastabaInst.setMatrixAt(i, dummy.matrix);
+      });
+      scene.add(mastabaInst);
+
+      const rockInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.0, 0), khafreCoreMat, 220);
+      rockInst.castShadow = rockInst.receiveShadow = true;
+      for (let i = 0; i < 220; i++) {
+        const a = randEnv() * Math.PI * 2, dist = 130 + randEnv() * 460;
+        const rx = Math.cos(a) * dist - 40, rz = Math.sin(a) * dist + 40;
+        const s = 0.7 + Math.pow(randEnv(), 2.2) * 3.6;
+        dummy.position.set(rx, getTerrainHeight(rx, rz) + s * 0.35, rz);
+        dummy.rotation.set(randEnv() * 3, randEnv() * 3, randEnv() * 3);
+        dummy.scale.set(s * (0.8 + randEnv() * 0.7), s * (0.45 + randEnv() * 0.4), s * (0.8 + randEnv() * 0.6));
+        dummy.updateMatrix();
+        rockInst.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(rockInst);
+
+      // 7. Oasis Date Palms
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6f5136, roughness: 0.95 });
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x4b6b32, roughness: 0.82, side: THREE.DoubleSide });
+      [[248, 128], [262, 138], [255, 165], [274, 152], [238, 184], [286, 175], [268, 198], [295, 125], [244, 108], [308, 160]]
+        .forEach(([px, pz], idx) => {
+          const palm = new THREE.Group();
+          palm.position.set(px, getTerrainHeight(px, pz) - 0.5, pz);
+          const h = 10 + (idx % 4) * 2.4, lean = 0.08 + (idx % 3) * 0.05;
+          let topX = 0, topY = 0;
+          for (let s = 0; s < 6; s++) {
+            const sh = h / 6;
+            const tMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.5 - s * 0.05, 0.55 - s * 0.05, sh + 0.15, 7), trunkMat);
+            tMesh.position.set(topX + Math.sin(lean * s) * 0.45, topY + sh * 0.5, 0);
+            tMesh.rotation.z = -lean * s * 0.45;
+            tMesh.castShadow = true;
+            palm.add(tMesh);
+            topX += Math.sin(lean * s) * 0.7;
+            topY += sh;
+          }
+          for (let f = 0; f < 9; f++) {
+            const a = (f / 9) * Math.PI * 2;
+            const frond = new THREE.Mesh(new THREE.ConeGeometry(0.95, 5.2, 4), frondMat);
+            frond.scale.set(0.55, 1, 0.16);
+            frond.position.set(topX + Math.cos(a) * 2.1, topY + 0.3, Math.sin(a) * 2.1);
+            frond.rotation.z = -Math.PI * 0.42;
+            frond.rotation.y = -a;
+            palm.add(frond);
+          }
+          palm.rotation.y = idx * 1.1;
+          scene.add(palm);
+        });
+
+      // 8. Animated Camel Caravan
+      const caravanGroup = new THREE.Group();
+      const camelMat = new THREE.MeshStandardMaterial({ color: 0x8b623b, roughness: 0.9 });
+      const robeMat = new THREE.MeshStandardMaterial({ color: 0xdccbb2, roughness: 0.85 });
+      const camels = [];
+      for (let i = 0; i < 6; i++) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.15, 0.95), camelMat);
+        body.position.set(0, 1.85, 0);
+        body.castShadow = true;
+        g.add(body);
+        const hump = new THREE.Mesh(new THREE.SphereGeometry(0.68, 8, 8), camelMat);
+        hump.position.set(-0.1, 2.55, 0);
+        hump.scale.set(1.15, 1.0, 0.78);
+        g.add(hump);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.5, 6), camelMat);
+        neck.position.set(1.25, 2.5, 0);
+        neck.rotation.z = -0.42;
+        g.add(neck);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.32), camelMat);
+        head.position.set(1.75, 3.1, 0);
+        g.add(head);
+        const legs = [];
+        [[-0.8, 0.3], [-0.8, -0.3], [0.85, 0.3], [0.85, -0.3]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 1.6, 5), camelMat);
+          leg.position.set(lx, 0.8, lz);
+          g.add(leg);
+          legs.push(leg);
+        });
+        if (i % 2 === 0) {
+          const rider = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.35, 7), robeMat);
+          rider.position.set(-0.05, 3.45, 0);
+          g.add(rider);
+        }
+        caravanGroup.add(g);
+        camels.push({ group: g, legs, offset: i * 8.5 });
+      }
+      scene.add(caravanGroup);
+
+      // 9. Sahara Windblown Dust Motes
+      const dustPos = new Float32Array(900 * 3);
+      for (let i = 0; i < 900; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 900;
+        dustPos[i * 3 + 1] = 2 + Math.random() * 140;
+        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 900;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({
+        color: 0xf4cfa0, size: 1.4, transparent: true, opacity: 0.32, depthWrite: false
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+
+      setProgress(78, '물리 기반 Sky HDRI · PMREM IBL · 선형 HDR SSGI 셰이더 연결...');
+
+      // 10. Sky & Dynamic HDR PMREM IBL
+      const sky = new Sky();
+      sky.scale.setScalar(9000);
+      scene.add(sky);
+
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+
+      const envScene = new THREE.Scene();
+      const envSky = new Sky();
+      envSky.scale.setScalar(400);
+      envScene.add(envSky);
+
+      const envGroundMat = new THREE.MeshBasicMaterial({ color: 0x9b7242, side: THREE.BackSide });
+      envScene.add(new THREE.Mesh(
+        new THREE.SphereGeometry(90, 24, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+        envGroundMat
+      ));
+
+      let currentEnvRT = null;
+      const sunVec = new THREE.Vector3();
+
+      const sunLight = new THREE.DirectionalLight(0xfff1d6, 4.4);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 60;
+      sunLight.shadow.camera.far = 1550;
+      const sc = 430;
+      sunLight.shadow.camera.left = -sc;
+      sunLight.shadow.camera.right = sc;
+      sunLight.shadow.camera.top = sc;
+      sunLight.shadow.camera.bottom = -sc;
+      sunLight.shadow.bias = -0.00045;
+      sunLight.shadow.normalBias = 0.08;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+      sunLight.target.position.set(-40, 20, 60);
+
+      const hemiLight = new THREE.HemisphereLight(0x9bc4f0, 0xd89f5c, 0.85);
+      scene.add(hemiLight);
+
+      const bounceLight = new THREE.DirectionalLight(0xf0ad62, 0.95);
+      scene.add(bounceLight);
+
+      const sphinxBounce = new THREE.PointLight(0xe5a45b, 220, 140, 1.5);
+      sphinxBounce.position.set(162, sphinxY + 11, 145);
+      scene.add(sphinxBounce);
+
+      // Player-carried Explorer Lantern for 1st-Person Interior Mode
+      const explorerLantern = new THREE.PointLight(0xffcf88, 0, 24, 1.45);
+      scene.add(explorerLantern);
+
+      const sunDiscMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 3.6, 2.2), fog: false });
+      const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(28, 16, 16), sunDiscMat);
+      scene.add(sunDisc);
+
+      // 11. HDR Post-Processing (SSGI + Bloom + OutputPass)
+      const DesertGIShader = {
+        uniforms: {
+          tDiffuse: { value: null },
+          uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+          uGiStrength: { value: 1.25 },
+          uHazeStrength: { value: 0.45 },
+          uSunScreen: { value: new THREE.Vector2(0.5, 0.6) },
+          uSunVisible: { value: 1.0 },
+          uWarmTint: { value: new THREE.Color(1.0, 0.78, 0.52) }
+        },
+        vertexShader: /* glsl */`
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */`
+          uniform sampler2D tDiffuse;
+          uniform vec2 uResolution;
+          uniform float uGiStrength;
+          uniform float uHazeStrength;
+          uniform vec2 uSunScreen;
+          uniform float uSunVisible;
+          uniform vec3 uWarmTint;
+          varying vec2 vUv;
+          void main() {
+            vec4 baseTex = texture2D(tDiffuse, vUv);
+            vec3 col = max(baseTex.rgb, vec3(0.0));
+            vec2 texel = 1.0 / max(uResolution, vec2(1.0));
+            vec3 indirect = vec3(0.0);
+            float r1 = 9.0, r2 = 22.0;
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2( r1,  r1)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2(-r1,  r1)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2( r1, -r1)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2(-r1, -r1)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2( r2,  0.0)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2(-r2,  0.0)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2( 0.0,  r2)).rgb, vec3(0.0));
+            indirect += max(texture2D(tDiffuse, vUv + texel * vec2( 0.0, -r2)).rgb, vec3(0.0));
+            indirect *= 0.125;
+            vec3 clampedIndirect = min(indirect, vec3(1.6));
+            float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            float shadowWeight = clamp(1.0 - smoothstep(0.08, 0.95, luma), 0.12, 1.0);
+            vec3 giBounce = clampedIndirect * uWarmTint * shadowWeight * uGiStrength * 0.18;
+            vec2 dSun = (vUv - uSunScreen) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+            float mieGlow = exp(-length(dSun) * 2.8) * 0.16 * uHazeStrength * uSunVisible;
+            gl_FragColor = vec4(max(col + giBounce + uWarmTint * mieGlow, vec3(0.0)), baseTex.a);
+          }
+        `
+      };
+
+      let composer = null, giPass = null, bloomPass = null, postEnabled = true;
+      try {
+        const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+          type: supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter
+        });
+        composer = new EffectComposer(renderer, rt);
+        composer.addPass(new RenderPass(scene, camera));
+        giPass = new ShaderPass(DesertGIShader);
+        composer.addPass(giPass);
+        bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.55, 1.08);
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+      } catch (err) {
+        composer = null;
+        postEnabled = false;
+      }
+
+      // App State
+      const state = {
+        mode: 'exterior', // 'exterior' | 'cutaway' | 'interior'
+        elevation: 15.5,
+        azimuth: 112,
+        gi: 1.25,
+        exposure: 1.08,
+        haze: 0.45,
+        showLabels: true,
+        autoOrbit: false,
+        lanternOn: true,
+        door1Open: false,
+        door2Open: false,
+        door1Prog: 0,
+        door2Prog: 0,
+        shakeTime: 0
+      };
+
+      let pmremTimer = null;
+      const savedExteriorFogColor = new THREE.Color(0xdfb889);
+      let savedExteriorFogDensity = 0.00048;
+
+      function bakeHDRI() {
+        const envRT = pmremGenerator.fromScene(envScene, 0.04);
+        if (currentEnvRT) currentEnvRT.dispose();
+        currentEnvRT = envRT;
+        scene.environment = currentEnvRT.texture;
+        scene.environmentIntensity = state.mode === 'interior' ? 0.14 : (0.55 + state.gi * 0.65);
+      }
+
+      function updateAtmosphere(immediateIBL = false) {
+        const phi = THREE.MathUtils.degToRad(90 - state.elevation);
+        const theta = THREE.MathUtils.degToRad(state.azimuth);
+        sunVec.setFromSphericalCoords(1, phi, theta);
+
+        const lowSun = 1.0 - THREE.MathUtils.clamp((state.elevation - 2) / 30, 0, 1);
+        const turbidity = 3.2 + state.haze * 7.8 + lowSun * 3.5;
+        const rayleigh = 1.3 + lowSun * 2.1;
+        const mieCoeff = 0.003 + state.haze * 0.0085 + lowSun * 0.004;
+
+        [sky, envSky].forEach((s) => {
+          const u = s.material.uniforms;
+          u.turbidity.value = turbidity;
+          u.rayleigh.value = rayleigh;
+          u.mieCoefficient.value = mieCoeff;
+          u.mieDirectionalG.value = 0.82;
+          u.sunPosition.value.copy(sunVec);
+        });
+
+        sunLight.position.copy(sunVec).multiplyScalar(680).add(sunLight.target.position);
+        sunDisc.position.copy(sunVec).multiplyScalar(2600);
+
+        const sunColor = new THREE.Color().setHSL(
+          THREE.MathUtils.lerp(0.11, 0.055, lowSun),
+          THREE.MathUtils.lerp(0.32, 0.88, lowSun),
+          THREE.MathUtils.lerp(0.95, 0.66, lowSun)
+        );
+        sunLight.color.copy(sunColor);
+        sunLight.intensity = state.mode === 'interior' ? 0.6 : THREE.MathUtils.lerp(5.2, 2.5, lowSun);
+        sunDiscMat.color.copy(sunColor).multiplyScalar(THREE.MathUtils.lerp(4.2, 6.2, lowSun));
+
+        const groundBounceColor = new THREE.Color(0xc58e4c).lerp(new THREE.Color(0x9a5628), lowSun * 0.65);
+        envGroundMat.color.copy(groundBounceColor).multiplyScalar(0.55 + state.gi * 0.45);
+
+        const skyZenith = new THREE.Color(0x88bef4).lerp(new THREE.Color(0x6e7ca8), lowSun * 0.6);
+        hemiLight.color.copy(skyZenith);
+        hemiLight.groundColor.copy(groundBounceColor);
+        hemiLight.intensity = state.mode === 'interior'
+          ? 0.16
+          : (0.38 + state.gi * 0.52) * THREE.MathUtils.lerp(1.0, 0.72, lowSun);
+
+        bounceLight.position.set(-sunVec.x * 350, 95, -sunVec.z * 350);
+        bounceLight.color.copy(sunColor).lerp(new THREE.Color(0xe5a255), 0.65);
+        bounceLight.intensity = state.mode === 'interior' ? 0.08 : state.gi * THREE.MathUtils.lerp(0.85, 0.48, lowSun);
+        sphinxBounce.intensity = 140 * state.gi;
+
+        savedExteriorFogColor.setHex(0xdec099).lerp(new THREE.Color(0xd18a52), lowSun * 0.72);
+        savedExteriorFogDensity = 0.00018 + state.haze * 0.00072 + lowSun * 0.00012;
+
+        if (state.mode === 'interior') {
+          scene.fog.color.setHex(0x160e08);
+          scene.fog.density = 0.008;
+          renderer.toneMappingExposure = state.exposure * 1.32;
+          scene.environmentIntensity = 0.16;
+        } else {
+          scene.fog.color.copy(savedExteriorFogColor);
+          scene.fog.density = savedExteriorFogDensity;
+          renderer.toneMappingExposure = state.exposure;
+          scene.environmentIntensity = 0.55 + state.gi * 0.65;
+        }
+
+        dustMat.color.copy(savedExteriorFogColor).offsetHSL(0, 0.08, 0.12);
+        dustMat.opacity = state.mode === 'interior' ? 0.0 : (0.12 + state.haze * 0.36);
+
+        if (giPass) {
+          giPass.uniforms.uGiStrength.value = state.gi;
+          giPass.uniforms.uHazeStrength.value = state.mode === 'interior' ? 0.0 : state.haze;
+          giPass.uniforms.uWarmTint.value.copy(sunColor).lerp(new THREE.Color(0xf0b26c), 0.5);
+        }
+
+        if (immediateIBL) bakeHDRI();
+        else {
+          clearTimeout(pmremTimer);
+          pmremTimer = setTimeout(bakeHDRI, 120);
+        }
+      }
+
+      updateAtmosphere(true);
+
+      // ================================================================
+      // SECRET DOORS TOGGLE & DISCOVERY SYSTEM
+      // ================================================================
+      const secretCountPill = document.getElementById('secret-count-pill');
+      const btnDoor1 = document.getElementById('btn-door1');
+      const btnDoor2 = document.getElementById('btn-door2');
+      const btnWarpSanctuary = document.getElementById('btn-warp-sanctuary');
+      const btnWarpBigVoid = document.getElementById('btn-warp-bigvoid');
+
+      function updateSecretUI() {
+        const count = (state.door1Open ? 1 : 0) + (state.door2Open ? 1 : 0);
+        secretCountPill.textContent = `비밀공간 발견: ${count} / 2`;
+        btnDoor1.textContent = state.door1Open ? '비밀 석문 닫기 (개방됨)' : '여왕의 방 비밀문 열기';
+        btnDoor1.classList.toggle('opened', state.door1Open);
+        btnDoor2.textContent = state.door2Open ? '대공간 석문 닫기 (개방됨)' : '왕의 방 석판 스위치';
+        btnDoor2.classList.toggle('opened', state.door2Open);
+        btnWarpSanctuary.textContent = state.door1Open ? '✨ 비밀 성소 이동' : '🔒 비밀 성소 (열고 이동)';
+        btnWarpSanctuary.classList.toggle('opened', state.door1Open);
+        btnWarpBigVoid.textContent = state.door2Open ? '👑 대공간 황금 보물실 이동' : '🔒 대공간(Big Void) 황금 보물실';
+        btnWarpBigVoid.classList.toggle('opened', state.door2Open);
+      }
+
+      function toggleSecretDoor(doorId, forceOpen = false) {
+        if (doorId === 'door1') {
+          if (forceOpen && state.door1Open) return;
+          state.door1Open = forceOpen ? true : !state.door1Open;
+          state.shakeTime = 1.4;
+          playStoneDoorSound(false);
+          if (state.door1Open) {
+            showToast('🔓 여왕의 방 비밀 석문 개방!', '구리 손잡이 석문이 열리며 숨겨진 [비밀 성소] 통로가 나타났습니다.');
+          } else {
+            showToast('비밀 석문 폐쇄', '여왕의 방 남쪽 석문이 닫혔습니다.');
+          }
+        } else if (doorId === 'door2') {
+          if (forceOpen && state.door2Open) return;
+          state.door2Open = forceOpen ? true : !state.door2Open;
+          state.shakeTime = 1.8;
+          playStoneDoorSound(true);
+          if (state.door2Open) {
+            showToast('👑 미발견 대공간(Big Void) 개방!', '호루스의 눈 석판이 작동하여 왕의 방 북서쪽 화강암 문이 열렸습니다. 숨겨진 황금 보물실로 올라가 보세요!');
+          } else {
+            showToast('대공간 석문 폐쇄', '왕의 방 북서쪽 비밀 화강암 문이 닫혔습니다.');
+          }
+        }
+        updateSecretUI();
+      }
+
+      // ================================================================
+      // 1ST-PERSON INTERIOR EXPLORATION CONTROLLER (PC + MOBILE)
+      // ================================================================
+      const walkableZones = createWalkableZones();
+      const player = {
+        x: 0,
+        y: 16.5,
+        z: -97,
+        yaw: Math.PI, // looking South (+Z, into pyramid)
+        pitch: -0.05,
+        zoneName: '북쪽 셰브론 입구'
+      };
+
+      const roomSpawns = {
+        entrance:  { x: 0,    y: 16.5,  z: -97.5, yaw: Math.PI, pitch: -0.06, name: '북쪽 셰브론 입구' },
+        gallery:   { x: 0,    y: 26.0,  z: -7.0,  yaw: Math.PI, pitch: 0.24,  name: '대회랑 (Grand Gallery)' },
+        king:      { x: 1.5,  y: 44.0,  z: 36.5,  yaw: 2.4,     pitch: -0.04, name: '왕의 방 (아스완 화강암 석관)' },
+        queen:     { x: 0,    y: 18.0,  z: 14.5,  yaw: Math.PI, pitch: -0.02, name: '여왕의 방' },
+        sub:       { x: 1.5,  y: -10.0, z: -2.0,  yaw: 2.75,    pitch: -0.08, name: '지하방 (미완성 암반 석실)' },
+        sanctuary: { x: 0,    y: 18.0,  z: 35.0,  yaw: Math.PI, pitch: 0.04,  name: '✨ 비밀 성소 (아누비스 천문 성궤)', unlock: 'door1' },
+        bigvoid:   { x: 0,    y: 58.0,  z: 9.5,   yaw: 0,       pitch: 0.05,  name: '👑 대공간(Big Void) 황금 보물실', unlock: 'door2' }
+      };
+
+      function findValidZone(nx, nz, currentFloorY) {
+        let best = null;
+        let bestDiff = Infinity;
+        for (let i = 0; i < walkableZones.length; i++) {
+          const zObj = walkableZones[i];
+          if (zObj.requiresDoor === 'door1' && !state.door1Open) continue;
+          if (zObj.requiresDoor === 'door2' && !state.door2Open) continue;
+          if (nx >= zObj.xMin && nx <= zObj.xMax && nz >= zObj.zMin && nz <= zObj.zMax) {
+            const zy = zObj.yAtZ(nz);
+            const diff = Math.abs(zy - currentFloorY);
+            if (diff < 3.6 && diff < bestDiff) {
+              bestDiff = diff;
+              best = { zone: zObj, y: zy };
+            }
+          }
+        }
+        return best;
+      }
+
+      const roomBanner = document.getElementById('room-banner');
+      const interactPrompt = document.getElementById('interact-prompt');
+      const joystickZone = document.getElementById('joystick-zone');
+      const joystickKnob = document.getElementById('joystick-knob');
+      const helpText = document.getElementById('help-text');
+
+      let nearbyInteractId = null;
+
+      function syncInteriorCamera() {
+        camera.position.set(
+          khufuGroup.position.x + player.x,
+          khufuGroup.position.y + player.y + 1.68,
+          khufuGroup.position.z + player.z
+        );
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch;
+        camera.rotation.z = 0;
+      }
+
+      function enterRoom(roomKey) {
+        const sp = roomSpawns[roomKey];
+        if (!sp) return;
+        if (sp.unlock) toggleSecretDoor(sp.unlock, true);
+        setMode('interior');
+        player.x = sp.x;
+        player.y = sp.y;
+        player.z = sp.z;
+        player.yaw = sp.yaw;
+        player.pitch = sp.pitch;
+        player.zoneName = sp.name;
+        roomBanner.textContent = '현재 위치: ' + player.zoneName;
+        syncInteriorCamera();
+      }
+
+      // ================================================================
+      // 3D LABELS (Exterior Monuments + Cutaway Interior Chambers)
+      // ================================================================
+      const labelsLayer = document.getElementById('labels-layer');
+      const exteriorLabels = [
+        { name: '쿠푸 왕 대피라미드', meta: '높이 146.7m · 클릭 시 내부 탐험', pos: new THREE.Vector3(0, khufuY + 148, -145), action: () => enterRoom('entrance') },
+        { name: '카프레의 피라미드', meta: '높이 136.4m · 투라 백색 석회암 캡', pos: new THREE.Vector3(-175, khafreY + 145, 110), action: () => flyToPreset('panorama') },
+        { name: '멘카우레의 피라미드', meta: '높이 65m · 하단 아스완 화강암', pos: new THREE.Vector3(-345, menkY + 73, 340), action: () => flyToPreset('menkaure') },
+        { name: '기자의 대스핑크스', meta: '길이 73.5m · 높이 20m · 꿈의 비석', pos: new THREE.Vector3(156, sphinxY + 26, 145), action: () => flyToPreset('sphinx') }
+      ];
+
+      const interiorCutawayLabels = [
+        { name: '북쪽 셰브론 입구', meta: '클릭: 1인칭 진입', pos: new THREE.Vector3(0, khufuY + 21, -145 - 96), cls: 'interior-lbl', room: 'entrance' },
+        { name: '대회랑 (Grand Gallery)', meta: '높이 8.6m 코벨 아치 · 클릭 탐험', pos: new THREE.Vector3(0, khufuY + 39, -145 + 5), cls: 'interior-lbl', room: 'gallery' },
+        { name: '왕의 방 (King\'s Chamber)', meta: '화강암 석관 · 북벽 스위치', pos: new THREE.Vector3(0, khufuY + 51, -145 + 40), cls: 'interior-lbl', room: 'king' },
+        { name: '여왕의 방', meta: '남벽 구리손잡이 비밀문', pos: new THREE.Vector3(0, khufuY + 25, -145 + 18), cls: 'interior-lbl', room: 'queen' },
+        { name: '지하방 (암반)', meta: '지하 10m 미완성 석실', pos: new THREE.Vector3(0, khufuY - 4, -145 + 2), cls: 'interior-lbl', room: 'sub' },
+        { name: '✨ 비밀 성소', meta: '여왕의 방 석문 개방 시 입장', pos: new THREE.Vector3(0, khufuY + 25, -145 + 40), cls: 'secret-lbl', room: 'sanctuary' },
+        { name: '👑 대공간(Big Void) 황금 보물실', meta: '왕의 방 스위치 개방 · 황금 태양의 배', pos: new THREE.Vector3(0, khufuY + 69, -145 - 2), cls: 'secret-lbl', room: 'bigvoid' }
+      ];
+
+      const allLabels = [];
+      exteriorLabels.forEach((m) => {
+        const el = document.createElement('div');
+        el.className = 'monument-label';
+        el.innerHTML = `<div class="lbl-name">${m.name}</div><div class="lbl-meta">${m.meta}</div>`;
+        el.addEventListener('click', m.action);
+        labelsLayer.appendChild(el);
+        allLabels.push({ ...m, el, group: 'exterior' });
+      });
+      interiorCutawayLabels.forEach((m) => {
+        const el = document.createElement('div');
+        el.className = 'monument-label ' + m.cls;
+        el.innerHTML = `<div class="lbl-name">${m.name}</div><div class="lbl-meta">${m.meta}</div>`;
+        el.addEventListener('click', () => enterRoom(m.room));
+        labelsLayer.appendChild(el);
+        allLabels.push({ ...m, el, group: 'cutaway' });
+      });
+
+      // ================================================================
+      // MODE SWITCHING (EXTERIOR / CUTAWAY / INTERIOR)
+      // ================================================================
+      const camPresets = {
+        panorama: { pos: new THREE.Vector3(270, 58, 255), target: new THREE.Vector3(-35, 38, 15) },
+        sphinx:   { pos: new THREE.Vector3(222, sphinxY + 18, 182), target: new THREE.Vector3(115, sphinxY + 18, 138) },
+        khufu:    { pos: new THREE.Vector3(56, khufuY + 28, -285), target: new THREE.Vector3(0, khufuY + 24, -245) },
+        caravan:  { pos: new THREE.Vector3(135, 22, 365), target: new THREE.Vector3(-85, 42, 35) },
+        aerial:   { pos: new THREE.Vector3(280, 340, 390), target: new THREE.Vector3(-85, 20, 45) },
+        menkaure: { pos: new THREE.Vector3(-235, menkY + 22, 435), target: new THREE.Vector3(-345, menkY + 28, 340) },
+        cutaway:  { pos: new THREE.Vector3(165, khufuY + 52, -135), target: new THREE.Vector3(0, khufuY + 34, -145) }
+      };
+
+      let flight = null;
+      function flyToPreset(key) {
+        const p = camPresets[key];
+        if (!p) return;
+        if (state.mode === 'interior') setMode('exterior');
+        flight = {
+          startPos: camera.position.clone(),
+          endPos: p.pos.clone(),
+          startTgt: controls.target.clone(),
+          endTgt: p.target.clone(),
+          t: 0
+        };
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === key));
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === newMode));
+
+        if (newMode === 'exterior') {
+          khufuShellMat.clippingPlanes = [];
+          interiorClipMats.forEach((m) => { m.clippingPlanes = []; });
+          controls.enabled = true;
+          controls.autoRotate = state.autoOrbit;
+          roomBanner.style.display = 'none';
+          interactPrompt.style.display = 'none';
+          joystickZone.style.display = 'none';
+          helpText.textContent = '드래그: 회전 · 휠/핀치: 줌 · 라벨 클릭: 이동 · 상단 버튼으로 [단면 투시 / 내부 탐험] 전환';
+          updateAtmosphere(false);
+        } else if (newMode === 'cutaway') {
+          khufuShellMat.clippingPlanes = [cutawayPlane];
+          interiorClipMats.forEach((m) => { m.clippingPlanes = [interiorCutPlane]; });
+          controls.enabled = true;
+          controls.autoRotate = false;
+          roomBanner.style.display = 'none';
+          interactPrompt.style.display = 'none';
+          joystickZone.style.display = 'none';
+          helpText.textContent = '단면 투시 모드: 피라미드 내부 석실 라벨을 클릭하면 1인칭 탐험으로 바로 진입합니다';
+          updateAtmosphere(false);
+          flight = {
+            startPos: camera.position.clone(),
+            endPos: camPresets.cutaway.pos.clone(),
+            startTgt: controls.target.clone(),
+            endTgt: camPresets.cutaway.target.clone(),
+            t: 0
+          };
+        } else if (newMode === 'interior') {
+          flight = null;
+          khufuShellMat.clippingPlanes = [];
+          interiorClipMats.forEach((m) => { m.clippingPlanes = []; });
+          controls.enabled = false;
+          roomBanner.style.display = 'block';
+          roomBanner.textContent = '현재 위치: ' + player.zoneName;
+          joystickZone.style.display = 'flex';
+          helpText.textContent = 'WASD / 좌측 조이스틱: 이동 · 화면 드래그: 시선 회전 · E / 석문 클릭: 비밀문 열기 · F: 랜턴';
+          updateAtmosphere(false);
+          syncInteriorCamera();
+        }
+      }
+
+      // ================================================================
+      // INPUT HANDLERS (Keyboard, Drag Look, Raycast Click, Virtual Joystick)
+      // ================================================================
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (k === 'e' && state.mode === 'interior' && nearbyInteractId) {
+          toggleSecretDoor(nearbyInteractId);
+        }
+        if (k === 'f' && state.mode === 'interior') {
+          state.lanternOn = !state.lanternOn;
+          document.getElementById('tg-lantern').checked = state.lanternOn;
+        }
+      });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      // Drag-to-look (Interior) + Click/Tap Raycast on Secret Doors (Interior & Cutaway)
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let isLooking = false;
+      let lookPointerId = null;
+      let lastX = 0, lastY = 0, downX = 0, downY = 0;
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        if (state.mode === 'interior') {
+          isLooking = true;
+          lookPointerId = e.pointerId;
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isLooking || e.pointerId !== lookPointerId || state.mode !== 'interior') return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        player.yaw -= dx * 0.0048;
+        player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0042, -1.25, 1.25);
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerId === lookPointerId) {
+          isLooking = false;
+          lookPointerId = null;
+        }
+        // Treat short tap/click as raycast interaction with Secret Doors / Switches
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8) {
+          pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(interior.interactables, false);
+          if (hits.length > 0 && hits[0].distance < (state.mode === 'interior' ? 14 : 380)) {
+            const id = hits[0].object.userData.interactId;
+            if (id) toggleSecretDoor(id);
+          }
+        }
+      });
+
+      // Virtual Thumbstick for Mobile / Mouse Touch Walking
+      const joyVec = { x: 0, y: 0 };
+      let joyPointerId = null;
+      function updateJoystick(clientX, clientY) {
+        const rect = joystickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const maxR = rect.width * 0.36;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVec.x = dx / maxR;
+        joyVec.y = dy / maxR;
+      }
+
+      joystickZone.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        joyPointerId = e.pointerId;
+        joystickZone.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joystickZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== joyPointerId) return;
+        e.stopPropagation();
+        updateJoystick(e.clientX, e.clientY);
+      });
+      function resetJoystick(e) {
+        if (e.pointerId !== joyPointerId) return;
+        joyPointerId = null;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        joystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+      joystickZone.addEventListener('pointerup', resetJoystick);
+      joystickZone.addEventListener('pointercancel', resetJoystick);
+
+      interactPrompt.addEventListener('click', () => {
+        if (nearbyInteractId) toggleSecretDoor(nearbyInteractId);
+      });
+
+      // ================================================================
+      // UI PANEL BINDINGS
+      // ================================================================
+      document.querySelectorAll('[data-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.mode === 'interior' && state.mode !== 'interior') {
+            enterRoom('entrance');
+          } else {
+            setMode(btn.dataset.mode);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-room]').forEach((btn) => {
+        btn.addEventListener('click', () => enterRoom(btn.dataset.room));
+      });
+
+      btnDoor1.addEventListener('click', () => toggleSecretDoor('door1'));
+      btnDoor2.addEventListener('click', () => toggleSecretDoor('door2'));
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => flyToPreset(btn.dataset.cam));
+      });
+
+      const timePresets = {
+        dawn:     { elev: 4.5,  azim: 84,  gi: 1.35, exp: 1.18, haze: 0.58 },
+        morning:  { elev: 28.0, azim: 102, gi: 1.15, exp: 1.02, haze: 0.34 },
+        noon:     { elev: 68.0, azim: 175, gi: 1.05, exp: 0.92, haze: 0.24 },
+        golden:   { elev: 15.5, azim: 112, gi: 1.25, exp: 1.08, haze: 0.45 },
+        sunset:   { elev: 5.5,  azim: 266, gi: 1.40, exp: 1.16, haze: 0.62 },
+        twilight: { elev: 2.0,  azim: 274, gi: 1.55, exp: 1.34, haze: 0.72 }
+      };
+
+      function syncSliders() {
+        document.getElementById('sl-elev').value = state.elevation;
+        document.getElementById('val-elev').textContent = state.elevation.toFixed(1) + '°';
+        document.getElementById('sl-azim').value = state.azimuth;
+        document.getElementById('val-azim').textContent = Math.round(state.azimuth) + '°';
+        document.getElementById('sl-gi').value = state.gi;
+        document.getElementById('val-gi').textContent = state.gi.toFixed(2);
+        document.getElementById('sl-exp').value = state.exposure;
+        document.getElementById('val-exp').textContent = state.exposure.toFixed(2);
+        document.getElementById('sl-haze').value = state.haze;
+        document.getElementById('val-haze').textContent = state.haze.toFixed(2);
+      }
+
+      document.querySelectorAll('[data-time]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tp = timePresets[btn.dataset.time];
+          if (!tp) return;
+          state.elevation = tp.elev;
+          state.azimuth = tp.azim;
+          state.gi = tp.gi;
+          state.exposure = tp.exp;
+          state.haze = tp.haze;
+          syncSliders();
+          updateAtmosphere(true);
+          document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      ['sl-elev', 'sl-azim', 'sl-gi', 'sl-exp', 'sl-haze'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          if (id === 'sl-elev') state.elevation = v;
+          if (id === 'sl-azim') state.azimuth = v;
+          if (id === 'sl-gi') state.gi = v;
+          if (id === 'sl-exp') state.exposure = v;
+          if (id === 'sl-haze') state.haze = v;
+          syncSliders();
+          updateAtmosphere(false);
+        });
+      });
+
+      document.getElementById('tg-lantern').addEventListener('change', (e) => { state.lanternOn = e.target.checked; });
+      document.getElementById('tg-audio').addEventListener('change', (e) => { soundEnabled = e.target.checked; });
+      document.getElementById('tg-post').addEventListener('change', (e) => { postEnabled = e.target.checked && Boolean(composer); });
+      document.getElementById('tg-labels').addEventListener('change', (e) => {
+        state.showLabels = e.target.checked;
+        labelsLayer.style.display = state.showLabels ? 'block' : 'none';
+      });
+      document.getElementById('tg-orbit').addEventListener('change', (e) => {
+        state.autoOrbit = e.target.checked;
+        if (state.mode === 'exterior') {
+          controls.autoRotate = state.autoOrbit;
+          controls.autoRotateSpeed = 0.45;
+        }
+      });
+
+      const panel = document.getElementById('control-panel');
+      const hudBtn = document.getElementById('hud-toggle-btn');
+      if (window.innerWidth < 720) {
+        panel.classList.add('collapsed');
+        hudBtn.textContent = '설정 패널 열기';
+      }
+      hudBtn.addEventListener('click', () => {
+        const isCollapsed = panel.classList.toggle('collapsed');
+        hudBtn.textContent = isCollapsed ? '설정 패널 열기' : '설정 패널 닫기';
+      });
+
+      controls.addEventListener('start', () => { flight = null; });
+
+      function onResize() {
+        const w = window.innerWidth, h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        if (composer) {
+          composer.setSize(w, h);
+          if (giPass) giPass.uniforms.uResolution.value.set(w, h);
+          if (bloomPass) bloomPass.resolution.set(w, h);
+        }
+      }
+      window.addEventListener('resize', onResize);
+
+      // ================================================================
+      // MAIN ANIMATION LOOP
+      // ================================================================
+      const clock = new THREE.Clock();
+      const projVec = new THREE.Vector3();
+      const sunProj = new THREE.Vector3();
+      let fpsFrames = 0, fpsAccum = 0, firstFrameDone = false;
+      const fpsBadge = document.getElementById('fps-badge');
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.08);
+        const elapsed = clock.elapsedTime;
+
+        // 1. Animate Secret Doors Smooth Sliding
+        const d1Target = state.door1Open ? 1 : 0;
+        const d2Target = state.door2Open ? 1 : 0;
+        state.door1Prog += (d1Target - state.door1Prog) * Math.min(1, dt * 2.2);
+        state.door2Prog += (d2Target - state.door2Prog) * Math.min(1, dt * 2.0);
+        interior.door1Group.position.y = THREE.MathUtils.lerp(interior.door1ClosedY, interior.door1OpenY, state.door1Prog);
+        interior.door2Group.position.y = THREE.MathUtils.lerp(interior.door2ClosedY, interior.door2OpenY, state.door2Prog);
+
+        // 2. Animate Interior Torches & Mystical Relics
+        interior.torches.forEach((t) => {
+          const flick = 0.86 + Math.sin(elapsed * 9.5 + t.phase) * 0.09 + Math.sin(elapsed * 17.3 + t.phase * 2) * 0.05;
+          t.light.intensity = t.baseIntensity * flick;
+          t.flame.scale.set(0.92 + flick * 0.12, 0.85 + flick * 0.25, 0.92 + flick * 0.12);
+        });
+
+        interior.animatedProps.forEach((p) => {
+          if (p.type === 'astrolabe') {
+            p.ring1.rotation.y = elapsed * 0.7;
+            p.ring2.rotation.z = elapsed * 1.1;
+            p.obj.position.y = p.baseY + Math.sin(elapsed * 2.1) * 0.18;
+          } else if (p.type === 'floatOrb') {
+            p.obj.position.y = p.baseY + Math.sin(elapsed * 2.5) * 0.16;
+          } else if (p.type === 'beam') {
+            p.obj.material.opacity = 0.11 + Math.sin(elapsed * 1.4) * 0.035;
+          }
+        });
+
+        // 3. Camera & Player Movement
+        if (state.mode === 'interior') {
+          let moveForward = 0, moveRight = 0;
+          if (keys['w'] || keys['arrowup']) moveForward += 1;
+          if (keys['s'] || keys['arrowdown']) moveForward -= 1;
+          if (keys['d'] || keys['arrowright']) moveRight += 1;
+          if (keys['a'] || keys['arrowleft']) moveRight -= 1;
+          if (Math.abs(joyVec.y) > 0.08) moveForward -= joyVec.y;
+          if (Math.abs(joyVec.x) > 0.08) moveRight += joyVec.x;
+
+          const speed = 7.4 * dt;
+          if (Math.abs(moveForward) > 0.01 || Math.abs(moveRight) > 0.01) {
+            const len = Math.hypot(moveForward, moveRight);
+            if (len > 1) { moveForward /= len; moveRight /= len; }
+            const fx = -Math.sin(player.yaw);
+            const fz = -Math.cos(player.yaw);
+            const rx = Math.cos(player.yaw);
+            const rz = -Math.sin(player.yaw);
+            const dx = (fx * moveForward + rx * moveRight) * speed;
+            const dz = (fz * moveForward + rz * moveRight) * speed;
+
+            let hit = findValidZone(player.x + dx, player.z + dz, player.y);
+            if (hit) {
+              player.x += dx;
+              player.z += dz;
+            } else {
+              hit = findValidZone(player.x + dx, player.z, player.y);
+              if (hit) player.x += dx;
+              else {
+                hit = findValidZone(player.x, player.z + dz, player.y);
+                if (hit) player.z += dz;
+              }
+            }
+            if (hit) {
+              player.y += (hit.y - player.y) * Math.min(1, dt * 14);
+              if (player.zoneName !== hit.zone.name) {
+                player.zoneName = hit.zone.name;
+                roomBanner.textContent = '현재 위치: ' + player.zoneName;
+              }
+            }
+          }
+
+          syncInteriorCamera();
+
+          // Subtle camera shake when heavy stone door slides open
+          if (state.shakeTime > 0) {
+            state.shakeTime = Math.max(0, state.shakeTime - dt);
+            const mag = state.shakeTime * 0.06;
+            camera.position.x += (Math.random() - 0.5) * mag;
+            camera.position.y += (Math.random() - 0.5) * mag;
+          }
+
+          // Explorer Lantern follows camera
+          explorerLantern.position.copy(camera.position);
+          explorerLantern.intensity = state.lanternOn ? 24 : 0;
+
+          // Check proximity to Secret Door #1 (Queen's Chamber South) & Switch #2 (King's Chamber North)
+          const d1Dist = Math.hypot(player.x - 0, player.y - 18.0, player.z - 25.0);
+          const d2Dist = Math.hypot(player.x - (-3.5), player.y - 44.0, player.z - 32.0);
+          if (d1Dist < 6.5) {
+            nearbyInteractId = 'door1';
+            interactPrompt.style.display = 'block';
+            interactPrompt.textContent = state.door1Open
+              ? '[E / 클릭] 여왕의 방 비밀 석문 닫기'
+              : '[E / 클릭] 간텐브링크의 구리 손잡이 석문 열기';
+          } else if (d2Dist < 7.0) {
+            nearbyInteractId = 'door2';
+            interactPrompt.style.display = 'block';
+            interactPrompt.textContent = state.door2Open
+              ? '[E / 클릭] 대공간 비밀 화강암 문 닫기'
+              : '[E / 클릭] 호루스의 눈 석판 누르기 — 대공간 보물실 개방';
+          } else {
+            nearbyInteractId = null;
+            interactPrompt.style.display = 'none';
+          }
+        } else {
+          explorerLantern.intensity = 0;
+          if (flight) {
+            flight.t = Math.min(1, flight.t + dt * 0.72);
+            const ease = flight.t < 0.5 ? 4 * flight.t * flight.t * flight.t : 1 - Math.pow(-2 * flight.t + 2, 3) / 2;
+            camera.position.lerpVectors(flight.startPos, flight.endPos, ease);
+            controls.target.lerpVectors(flight.startTgt, flight.endTgt, ease);
+            if (flight.t >= 1) flight = null;
+          }
+          controls.update();
+          const minCamY = getTerrainHeight(camera.position.x, camera.position.z) + 3.0;
+          if (camera.position.y < minCamY) camera.position.y = minCamY;
+        }
+
+        // 4. Exterior Camel Caravan & Dust
+        const caravanBaseX = -45 + ((elapsed * 2.2) % 240);
+        camels.forEach((c, idx) => {
+          const cx = caravanBaseX - c.offset;
+          const cz = 285 + Math.sin(cx * 0.015) * 18;
+          const cy = getTerrainHeight(cx, cz);
+          const nextZ = 285 + Math.sin((cx + 2) * 0.015) * 18;
+          c.group.position.set(cx, cy - 0.1, cz);
+          c.group.rotation.y = -Math.atan2(nextZ - cz, 2);
+          const stride = Math.sin(elapsed * 3.8 + idx * 1.4) * 0.22;
+          c.legs[0].rotation.z = stride;
+          c.legs[3].rotation.z = stride;
+          c.legs[1].rotation.z = -stride;
+          c.legs[2].rotation.z = -stride;
+        });
+
+        dustPoints.position.x = Math.sin(elapsed * 0.07) * 18;
+        dustPoints.position.z = Math.cos(elapsed * 0.05) * 12;
+
+        if (giPass) {
+          sunProj.copy(sunDisc.position).project(camera);
+          giPass.uniforms.uSunScreen.value.set(sunProj.x * 0.5 + 0.5, sunProj.y * 0.5 + 0.5);
+          giPass.uniforms.uSunVisible.value = (state.mode === 'interior' || sunProj.z > 1.0) ? 0.0 : 1.0;
+        }
+
+        // 5. Update 3D Labels (Show Exterior labels in Exterior mode, Interior Cutaway labels in Cutaway mode)
+        if (state.showLabels) {
+          const w = window.innerWidth, h = window.innerHeight;
+          allLabels.forEach((m) => {
+            const visibleInMode = (state.mode === 'exterior' && m.group === 'exterior') ||
+                                  (state.mode === 'cutaway' && m.group === 'cutaway');
+            if (!visibleInMode) {
+              m.el.style.display = 'none';
+              return;
+            }
+            projVec.copy(m.pos).project(camera);
+            if (projVec.z > 1.0 || projVec.x < -1.08 || projVec.x > 1.08 || projVec.y < -1.08 || projVec.y > 1.08) {
+              m.el.style.display = 'none';
+            } else {
+              m.el.style.display = 'block';
+              m.el.style.left = ((projVec.x * 0.5 + 0.5) * w) + 'px';
+              m.el.style.top = ((-projVec.y * 0.5 + 0.5) * h) + 'px';
+            }
+          });
+        }
+
+        // 6. Render HDR Frame with automatic safety fallback
+        if (postEnabled && composer) {
+          try {
+            composer.render();
+          } catch (err) {
+            postEnabled = false;
+            showError('후처리 호환성 문제로 기본 HDR 렌더링으로 자동 전환되었습니다.');
+            renderer.render(scene, camera);
+          }
+        } else {
+          renderer.render(scene, camera);
+        }
+
+        if (!firstFrameDone) {
+          firstFrameDone = true;
+          setProgress(100, '외부 기자 고원 및 내부 비밀공간 준비 완료!');
+          setTimeout(() => loadingScreen.classList.add('hidden'), 260);
+        }
+
+        fpsFrames++;
+        fpsAccum += dt;
+        if (fpsAccum >= 0.5) {
+          fpsBadge.textContent = Math.round(fpsFrames / fpsAccum) + ' FPS';
+          fpsFrames = 0;
+          fpsAccum = 0;
+        }
+      }
+
+      updateSecretUI();
+      animate();
+    }
+
+    try {
+      initApp();
+    } catch (err) {
+      showError(err.message || String(err));
+      loadingScreen.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
